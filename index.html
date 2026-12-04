@@ -308,7 +308,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   };
   let geo = null, geoRes = null, detailRequested = false;
   function loadAtlas(res){
-    return fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-'+res+'.json').then(r=>r.json()).then(world=>{
+    return fetch('/data/countries-'+res+'.json').then(r=>{ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(world=>{
       if (geoRes === '50m') return;  // never replace the detailed map with the coarse one
       geoRes = res;
       const land = topojson.feature(world, world.objects.land);
@@ -323,11 +323,12 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   }
   // Coarse borders (~37 KB) are enough for the spinning globe. The detailed ones (~225 KB
   // compressed, heavy to parse on phones) only load once someone zooms in.
-  loadAtlas('110m').catch(()=>{});
+  // If the light file fails, fall back to the detailed one so the globe never stays empty.
+  loadAtlas('110m').catch(err=>{ console.warn('Map borders failed to load, trying detailed ones', err); loadDetail(); });
   function loadDetail(){
     if (detailRequested) return;
     detailRequested = true;
-    loadAtlas('50m').catch(()=>{ detailRequested = false; });
+    loadAtlas('50m').catch(err=>{ console.warn('Detailed map borders failed to load', err); detailRequested = false; });
   }
 
   const colors = {};

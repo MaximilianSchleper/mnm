@@ -20,6 +20,11 @@ createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
     if (url.pathname === '/api/maxes') return await handler(req, withHelpers(res));
+    const data = url.pathname.match(/^\/data\/(countries-(?:110m|50m)\.json)$/);
+    if (data) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.end(await readFile(new URL('./data/' + data[1], import.meta.url)));
+    }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.end(await readFile(new URL('./index.html', import.meta.url)));
