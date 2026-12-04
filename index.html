@@ -306,9 +306,11 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     grat: graticule.coordinates.map(l => xyz(l, 2)),
     flatSphere: new Path2D(flatPath({type:'Sphere'})), flatGrat: new Path2D(flatPath(graticule)),
   };
-  let geo = null;
+  let geo = null, geoRes = null, detailRequested = false;
   function loadAtlas(res){
     return fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-'+res+'.json').then(r=>r.json()).then(world=>{
+      if (geoRes === '50m') return;  // never replace the detailed map with the coarse one
+      geoRes = res;
       const land = topojson.feature(world, world.objects.land);
       const borders = topojson.mesh(world, world.objects.countries, (a,b)=>a!==b);
       geo = {
@@ -319,8 +321,14 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       paint();
     });
   }
-  // Coarse borders first so the globe shows up fast, then the detailed ones replace them for good.
-  loadAtlas('110m').then(()=>loadAtlas('50m')).catch(()=>{});
+  // Coarse borders (~37 KB) are enough for the spinning globe. The detailed ones (~225 KB
+  // compressed, heavy to parse on phones) only load once someone zooms in.
+  loadAtlas('110m').catch(()=>{});
+  function loadDetail(){
+    if (detailRequested) return;
+    detailRequested = true;
+    loadAtlas('50m').catch(()=>{ detailRequested = false; });
+  }
 
   const colors = {};
   function readColors(){
@@ -527,6 +535,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       } else {
         flat.scale(flatScale*t.k).translate([t.x + flatT[0]*t.k, t.y + flatT[1]*t.k]);
       }
+      if (t.k >= 1.5) loadDetail();
       zt = t; zIn.disabled = t.k >= 8; zOut.disabled = t.k <= 1; dirty = true;
     })
     .on('end', e=>{
