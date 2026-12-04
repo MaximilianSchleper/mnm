@@ -57,15 +57,25 @@ h1 .count{color:var(--accent);font-variant-numeric:tabular-nums}
 
 .stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .stage-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
-.seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px}
-.seg button{appearance:none;border:0;background:transparent;color:var(--muted);font:500 13px/1 var(--f-body);padding:8px 14px;border-radius:999px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:999px;padding:3px}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .25s ease}
+.seg:has(button:last-child[aria-pressed="true"])::before{transform:translateX(100%)}
+.seg button{position:relative;appearance:none;border:0;background:transparent;color:var(--muted);font:500 13px/1 var(--f-body);padding:8px 14px;border-radius:999px;cursor:pointer;transition:color .25s}
+.seg button[aria-pressed="true"]{color:var(--ink)}
 .hint{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+#map{position:relative;display:block;width:100%;height:auto;touch-action:none;cursor:grab}
 #map.dragging{cursor:grabbing}
-.sphere{fill:var(--ocean)}
-.grat{fill:none;stroke:var(--grat);stroke-width:.6}
-.land{fill:var(--land);stroke:var(--border);stroke-width:.5}
+.map-box{position:relative}
+#land{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(10,16,40,.12)}
+.zoom button{appearance:none;border:0;background:transparent;color:var(--ink);width:44px;height:44px;font:500 22px/1 var(--f-body);cursor:pointer}
+.zoom button+button{border-top:1px solid var(--line)}
+.zoom button:hover:not(:disabled){background:var(--chip)}
+.zoom button:disabled{color:var(--muted);opacity:.45;cursor:default}
+.zoom svg{display:block;width:14px;height:14px;margin:auto;fill:currentColor}
+#zSpin{transition:height .25s ease, opacity .2s ease, border-top-width .25s ease, visibility .25s}
+#zSpin[aria-pressed="true"] .i-play,#zSpin[aria-pressed="false"] .i-pause{display:none}
+.stage:has(#vFlat[aria-pressed="true"]) #zSpin{height:0;opacity:0;border-top-width:0;visibility:hidden}
 .cl{cursor:pointer}
 .cl circle{fill:var(--accent);stroke:var(--pin-ring);stroke-width:2}
 .cl.me circle{fill:var(--ok)}
@@ -98,8 +108,8 @@ h2{font-family:var(--f-display);font-weight:800;font-size:28px;margin:0}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .chip .n{font-family:var(--f-mono);opacity:.7;margin-left:4px}
 .list{display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:12px}
-.row{text-align:left;appearance:none;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
-.row:hover{border-color:var(--accent)}
+.row{text-align:left;appearance:none;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .1s ease, box-shadow .1s ease}
+.row:hover,.row:focus-visible{outline:none;z-index:1;transform:scale(1.0075);box-shadow:0 12px 28px rgba(10,16,40,.14)}
 .row .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .row b{font-family:var(--f-display);font-weight:800;font-size:18px;min-width:0;overflow-wrap:anywhere}
 .row .num{font-family:var(--f-mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -140,7 +150,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .remove{appearance:none;background:transparent;border:0;padding:4px 0;color:var(--danger);font:500 14px/1.3 var(--f-body);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .remove:disabled{opacity:.55;cursor:default}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px, env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-@media (prefers-reduced-motion: reduce){.meter span{transition:none}}
+@media (prefers-reduced-motion: reduce){.meter span,.seg::before,.seg button,.row,#zSpin{transition:none}}
 </style>
 <!-- Vercel Web Analytics: cookieless page-view counts, no personal data. -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -167,9 +177,17 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
         <button type="button" id="vGlobe" aria-pressed="true">Globe</button>
         <button type="button" id="vFlat" aria-pressed="false">Flat map</button>
       </div>
-      <span class="hint" id="hint">Drag to spin the globe</span>
+      <span class="hint" id="hint">Drag to spin, pinch to zoom</span>
     </div>
-    <svg id="map" viewBox="0 0 960 620" role="img" aria-label="Map of where every Max lives"></svg>
+    <div class="map-box">
+      <canvas id="land" aria-hidden="true"></canvas>
+      <svg id="map" viewBox="0 0 960 620" role="img" aria-label="Map of where every Max lives"></svg>
+      <div class="zoom" role="group" aria-label="Map controls">
+        <button type="button" id="zIn" aria-label="Zoom in">+</button>
+        <button type="button" id="zOut" aria-label="Zoom out" disabled>−</button>
+        <button type="button" id="zSpin" aria-label="Auto-rotate" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-play" d="M5 3l8 5-8 5z"/></svg></button>
+      </div>
+    </div>
     <div class="loading" id="loading">Loading Maxes…</div>
     <div class="card" id="card" hidden></div>
   </div>
@@ -251,28 +269,137 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   const myId = await sha(token);
 
   // ---- Map ----
-  const W = 960, H = 620;
-  const svg = d3.select('#map');
-  const gSphere = svg.append('path').attr('class','sphere');
-  const gGrat = svg.append('path').attr('class','grat');
-  const gLand = svg.append('g');
+  const W = 960, H = 620, RAD = Math.PI/180;
+  const svg = d3.select('#map'), canvas = $('land'), ctx = canvas.getContext('2d');
   const gPins = svg.append('g');
   const halo = gPins.append('circle').attr('class','halo').attr('r',18).style('display','none');
   const graticule = d3.geoGraticule10();
   const globe = d3.geoOrthographic().scale(290).translate([W/2, H/2]).clipAngle(90).precision(.5);
   const flat = d3.geoNaturalEarth1().fitExtent([[12,12],[W-12,H-12]], {type:'Sphere'});
-  const path = d3.geoPath(globe);
-  let proj = globe, mode = 'globe', rotation = [-13.4, -30, 0], spinning = !reduceMotion;
-  let landSel = gLand.selectAll('path');
+  const globeScale = globe.scale(), flatScale = flat.scale(), flatT = flat.translate();
+  const flat0 = d3.geoNaturalEarth1().scale(flatScale).translate(flatT), flatPath = d3.geoPath(flat0);
+  let proj = globe, mode = 'globe', rotation = [-13.4, -30, 0], spinning = !reduceMotion, zt = d3.zoomIdentity;
   let clSel = gPins.selectAll('g.cl'), clusters = [];
   let maxes = [], selectedId = null, shownKey = null, pinned = false, touchMode = false;
   window.addEventListener('touchstart', ()=>{ touchMode = true; }, {passive:true, once:true});
 
-  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json').then(r=>r.json()).then(world=>{
-    const countries = topojson.feature(world, world.objects.countries);
-    landSel = gLand.selectAll('path').data(countries.features).join('path').attr('class','land');
-    render();
-  });
+  // The base map is drawn on a canvas under the SVG pins. Every border point is stored once as a unit
+  // vector, so a globe frame is one matrix multiply per point instead of d3's projection pipeline.
+  // The flat map is cached as Path2D and only re-transformed when panning or zooming.
+  // Lines are densified to 1° steps along the great circle, which is how d3 draws the edge between two points
+  // (graticule meridians only have a point every 90°); straight chords that short are within a pixel even at 8×.
+  // The graticule is only a faint guide, so 2° steps (just under a pixel at 8× on a retina screen) are enough there.
+  function xyz(line, step = 1){
+    const out = [];
+    let px, py, pz;
+    for (const [l, p] of line){
+      const c = Math.cos(p*RAD), x = c*Math.cos(l*RAD), y = c*Math.sin(l*RAD), z = Math.sin(p*RAD);
+      if (out.length){
+        const a = Math.acos(Math.min(1, px*x + py*y + pz*z)), n = Math.ceil(a/(step*RAD)), sa = Math.sin(a);
+        for (let i = 1; i < n; i++){ const s0 = Math.sin((1-i/n)*a)/sa, s1 = Math.sin(i/n*a)/sa; out.push(s0*px + s1*x, s0*py + s1*y, s0*pz + s1*z); }
+      }
+      out.push(x, y, z); px = x; py = y; pz = z;
+    }
+    return Float64Array.from(out);
+  }
+  const base = {
+    grat: graticule.coordinates.map(l => xyz(l, 2)),
+    flatSphere: new Path2D(flatPath({type:'Sphere'})), flatGrat: new Path2D(flatPath(graticule)),
+  };
+  let geo = null;
+  function loadAtlas(res){
+    return fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-'+res+'.json').then(r=>r.json()).then(world=>{
+      const land = topojson.feature(world, world.objects.land);
+      const borders = topojson.mesh(world, world.objects.countries, (a,b)=>a!==b);
+      geo = {
+        rings: land.features.flatMap(f=>f.geometry.coordinates.flat(f.geometry.type==='Polygon' ? 0 : 1)).map(l => xyz(l)),
+        lines: borders.coordinates.map(l => xyz(l)),
+        flatLand: new Path2D(flatPath(land)), flatBorders: new Path2D(flatPath(borders)),
+      };
+      paint();
+    });
+  }
+  // Coarse borders first so the globe shows up fast, then the detailed ones replace them for good.
+  loadAtlas('110m').then(()=>loadAtlas('50m')).catch(()=>{});
+
+  const colors = {};
+  function readColors(){
+    const cs = getComputedStyle(document.documentElement);
+    ['ocean','land','border','grat'].forEach(k=>{ colors[k] = cs.getPropertyValue('--'+k).trim(); });
+  }
+  readColors();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{ readColors(); paint(); });
+
+  // Orthographic projection of unit vectors. Border and graticule lines are cut where they cross the horizon.
+  // Land rings are closed: points behind the horizon are pushed onto its edge. That is exact unless a ring runs
+  // all the way round the view axis; then it encloses either the centre of the view (fine) or the far side of
+  // the globe, and in that case the fill (even-odd) is flipped back with a full horizon circle. Which one it is
+  // follows from the direction the ring turns, since exterior rings and holes have opposite, fixed orientations.
+  // Points within `err` map units of the last drawn one are skipped: canvas path calls, not the maths, are what makes
+  // a frame slow, and the 50m data is far denser than a small or unzoomed globe can show. Points pushed onto the
+  // horizon are thinned much harder, since a chord of the horizon circle that short bows in by under half of `err`.
+  function trace(polys, closed, err){
+    const s = globe.scale(), ox = W/2, oy = H/2, tol = err/s, edgeTol = Math.sqrt(4*err/s);
+    const sl = Math.sin(rotation[0]*RAD), cl = Math.cos(rotation[0]*RAD), sp = Math.sin(rotation[1]*RAD), cp = Math.cos(rotation[1]*RAD);
+    const bx = sp*cl, by = -sp*sl, cx = cp*cl, cy = -cp*sl;
+    let lx = 0, ly = 0;
+    const move = (x, y) => { ctx.moveTo(ox + s*x, oy - s*y); lx = x; ly = y; };
+    const line = (x, y, t = tol) => { if (Math.abs(x-lx) + Math.abs(y-ly) > t){ ctx.lineTo(ox + s*x, oy - s*y); lx = x; ly = y; } };
+    for (const a of polys){
+      const n = a.length;
+      if (closed){ let i = 0; while (i < n && cx*a[i] + cy*a[i+1] - sp*a[i+2] <= 0) i += 3; if (i >= n) continue; }
+      let pu = 0, pv = 0, pd = 0, pq = -1, turns = 0;
+      for (let i = 0; i < n; i += 3){
+        const x = a[i], y = a[i+1], z = a[i+2];
+        const u = sl*x + cl*y, v = bx*x + by*y + cp*z, d = cx*x + cy*y - sp*z;
+        if (i && (d > 0) !== (pd > 0)){
+          const t = pd/(pd-d), hu = pu + t*(u-pu), hv = pv + t*(v-pv), m = Math.hypot(hu, hv) || 1;
+          if (closed || pd > 0) line(hu/m, hv/m); else move(hu/m, hv/m);
+        }
+        if (d > 0){ if (i) line(u, v); else move(u, v); }
+        else if (closed){
+          // Neighbours behind the horizon can land far apart on its edge (near the far side's centre), so join
+          // them along the edge instead of with a chord across the globe.
+          const m = Math.hypot(u, v) || 1;
+          if (!i) move(u/m, v/m);
+          else if (pd <= 0 && pu*u + pv*v < .9999*m*Math.hypot(pu, pv)){ ctx.arc(ox, oy, s, Math.atan2(-pv, pu), Math.atan2(-v, u), pu*v - pv*u > 0); lx = u/m; ly = v/m; }
+          else line(u/m, v/m, edgeTol);
+        }
+        if (closed){
+          const q = v >= 0 ? (u >= 0 ? 0 : 1) : (u < 0 ? 2 : 3);
+          if (pq >= 0 && q !== pq){ let dq = q - pq; if (dq === 3) dq = -1; else if (dq === -3) dq = 1; else if (dq === 2 || dq === -2) dq = pu*v - pv*u > 0 ? 2 : -2; turns += dq; }
+          pq = q;
+        }
+        pu = u; pv = v; pd = d;
+      }
+      if (closed){
+        ctx.closePath();
+        if (turns > 0){ ctx.moveTo(ox + s, oy); ctx.arc(ox, oy, s, 0, 2*Math.PI); }
+      }
+    }
+  }
+  function paint(){
+    const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr);
+    if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+    const b = w / W, err = dpr/2/b;
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = colors.ocean;
+    if (mode === 'globe'){
+      ctx.setTransform(b,0,0,b,0,0);
+      ctx.beginPath(); ctx.arc(W/2, H/2, globe.scale(), 0, 2*Math.PI); ctx.fill();
+      ctx.lineWidth = .6; ctx.strokeStyle = colors.grat; ctx.beginPath(); trace(base.grat, false, err); ctx.stroke();
+      if (!geo) return;
+      ctx.fillStyle = colors.land; ctx.beginPath(); trace(geo.rings, true, err); ctx.fill('evenodd');
+      ctx.lineWidth = .5; ctx.strokeStyle = colors.border; ctx.beginPath(); trace(geo.lines, false, err); ctx.stroke();
+    } else {
+      ctx.setTransform(b*zt.k, 0, 0, b*zt.k, b*zt.x, b*zt.y);
+      ctx.fill(base.flatSphere);
+      ctx.lineWidth = .6/zt.k; ctx.strokeStyle = colors.grat; ctx.stroke(base.flatGrat);
+      if (!geo) return;
+      ctx.fillStyle = colors.land; ctx.fill(geo.flatLand, 'evenodd');
+      ctx.lineWidth = .5/zt.k; ctx.strokeStyle = colors.border; ctx.stroke(geo.flatBorders);
+    }
+  }
 
   function visible(d){
     if (mode !== 'globe') return true;
@@ -280,9 +407,11 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   }
   let skillActive = null, baldActive = null;
   const match = m => (!skillActive || (m.skills||[]).includes(skillActive)) && (!baldActive || m.bald===baldActive);
+  // Pins are drawn in map units, so on a phone-sized map they would shrink to specks; there they are doubled.
+  const pinScale = () => canvas.clientWidth < 600 ? 2 : 1;
   // Group pins that land within a few pixels of each other into one marker.
-  function cluster(){
-    const R = 14, out = [];
+  function cluster(pk){
+    const R = 14*pk, out = [];
     maxes.forEach(m=>{
       if (!visible(m)) return;
       const p = proj([m.lng, m.lat]); if (!p) return;
@@ -295,29 +424,28 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   }
   function render(){
     if (mode==='globe') globe.rotate(rotation);
-    path.projection(proj);
-    gSphere.attr('d', path({type:'Sphere'}));
-    gGrat.attr('d', path(graticule));
-    landSel.attr('d', path);
-    clusters = cluster();
+    paint();
+    const pk = pinScale();
+    clusters = cluster(pk);
     clSel = gPins.selectAll('g.cl').data(clusters, c=>c.key).join(enter=>{
       const g = enter.append('g').attr('class','cl').attr('tabindex',0).attr('role','button');
       g.append('circle'); g.append('text');
-      g.on('mouseenter', (e,c)=>{ if(!touchMode) show(c.members[0].id); })
+      g.on('mousedown', e=>e.preventDefault())
+       .on('mouseenter', (e,c)=>{ if(!touchMode) show(c.members[0].id); })
        .on('mouseleave', ()=>{ if(!touchMode && !pinned) hideSoon(); })
-       .on('click', (e,c)=>{ e.stopPropagation(); pinned=true; show(c.members[0].id); })
-       .on('keydown', (e,c)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pinned=true; show(c.members[0].id);} });
+       .on('click', (e,c)=>{ e.stopPropagation(); openPin(c); })
+       .on('keydown', (e,c)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openPin(c); } });
       return g;
     });
     const sel = selectedId && clusters.find(c=>c.members.some(m=>m.id===selectedId));
-    clSel.attr('transform', c=>'translate('+c.x+','+c.y+')')
+    clSel.attr('transform', c=>'translate('+c.x+','+c.y+') scale('+pk+')')
       .classed('me', c=>c.members.some(m=>m.id===myId))
       .attr('aria-label', c=>c.members.length>1 ? c.members.length+' Maxes near '+c.members[0].city : c.members[0].name+', '+c.members[0].city)
       .style('opacity', c=>c.members.some(match)?1:.15);
     clSel.select('circle').attr('r', c=>(c.members.length>1 ? 11 : 6) + (c===sel ? 3 : 0));
     clSel.select('text').text(c=>c.members.length>1 ? c.members.length : '');
     if (sel){
-      halo.style('display',null).attr('cx',sel.x).attr('cy',sel.y).attr('r', sel.members.length>1 ? 24 : 18);
+      halo.style('display',null).attr('cx',sel.x).attr('cy',sel.y).attr('r', (sel.members.length>1 ? 24 : 18)*pk);
       if (sel.key !== shownKey){ fillCard(sel); }
       card.hidden = false; placeCard([sel.x, sel.y]);
     } else {
@@ -354,8 +482,9 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   }
   let hideT = null;
   function hideSoon(){ clearTimeout(hideT); hideT = setTimeout(hide, 250); }
-  function show(id){ clearTimeout(hideT); selectedId = id; spinning = false; render(); }
+  function show(id){ clearTimeout(hideT); selectedId = id; setSpin(false); render(); }
   function hide(){ clearTimeout(hideT); selectedId = null; shownKey = null; card.hidden = true; render(); }
+  function openPin(c){ pinned = true; show(c.members[0].id); const [lng, lat] = proj.invert([c.x, c.y]); centerOn(lng, lat); }
   card.addEventListener('mouseenter', ()=>clearTimeout(hideT));
   card.addEventListener('mouseleave', ()=>{ if(!touchMode && !pinned) hideSoon(); });
   function placeCard(p){
@@ -369,32 +498,89 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   }
   svg.on('click', ()=>{ pinned=false; hide(); });
 
-  let start = null;
-  svg.call(d3.drag()
-    .filter(e => mode==='globe' && !e.target.closest('.cl'))
-    .on('start', e=>{ spinning=false; start={x:e.x,y:e.y,r:rotation.slice()}; svg.classed('dragging',true); })
-    .on('drag', e=>{ const k = 75/globe.scale(); rotation=[start.r[0]+(e.x-start.x)*k, Math.max(-80,Math.min(80,start.r[1]-(e.y-start.y)*k)), 0]; render(); })
-    .on('end', ()=>svg.classed('dragging',false)));
+  // One zoom behaviour for both views. Pinch (touch, or trackpad = ctrl+wheel) and ctrl/cmd+wheel zoom toward
+  // the pointer; a plain wheel always scrolls the page. Drag and two-finger touch move the map. On the globe,
+  // "moving" rotates it: the view centre's shift in unzoomed pixels becomes degrees, so the spot under the fingers stays put.
+  // Gestures only mark the map dirty; the frame loop below draws at most once per frame, since touch can fire faster.
+  // Letting go of a moving globe flings it: the speed over the last 100 ms keeps it turning and decays away.
+  const degPerPx = 180/Math.PI/globeScale;
+  const clampLat = p => Math.max(-80, Math.min(80, p));
+  const zIn = $('zIn'), zOut = $('zOut'), zSpin = $('zSpin');
+  let dirty = false, fling = null, trail = [];
+  function setSpin(on){ spinning = on; zSpin.setAttribute('aria-pressed', on); }
+  const zoom = d3.zoom().scaleExtent([1, 8]).touchable(true)
+    .filter(e => e.type==='wheel' ? e.ctrlKey || e.metaKey : !e.ctrlKey && !e.button && (e.type.startsWith('touch') || !e.target.closest('.cl')))
+    .on('start', e=>{ if (!e.sourceEvent) return; setSpin(false); fling = null; trail = []; if (e.sourceEvent.type!=='wheel') svg.classed('dragging',true); })
+    .on('zoom', e=>{
+      const t = e.transform;
+      if (mode==='globe'){
+        if (e.sourceEvent){
+          const dx = (W/2-t.x)/t.k - (W/2-zt.x)/zt.k, dy = (H/2-t.y)/t.k - (H/2-zt.y)/zt.k;
+          rotation = [rotation[0] - dx*degPerPx, clampLat(rotation[1] + dy*degPerPx), 0];
+          if (e.sourceEvent.type !== 'wheel'){
+            const now = e.sourceEvent.timeStamp;
+            trail.push([now, rotation[0], rotation[1]]);
+            while (now - trail[0][0] > 100) trail.shift();
+          }
+        }
+        globe.scale(globeScale*t.k);
+      } else {
+        flat.scale(flatScale*t.k).translate([t.x + flatT[0]*t.k, t.y + flatT[1]*t.k]);
+      }
+      zt = t; zIn.disabled = t.k >= 8; zOut.disabled = t.k <= 1; dirty = true;
+    })
+    .on('end', e=>{
+      svg.classed('dragging',false);
+      const a = trail[0], b = trail[trail.length-1];
+      if (mode==='globe' && !reduceMotion && b !== a && e.sourceEvent && e.sourceEvent.timeStamp - b[0] < 50)
+        fling = [(b[1]-a[1])/(b[0]-a[0]), (b[2]-a[2])/(b[0]-a[0])];
+      trail = [];
+    });
+  svg.call(zoom);
+  const zoomBy = k => svg.transition().duration(reduceMotion ? 0 : 250).call(zoom.scaleBy, k);
+  zIn.onclick = ()=>zoomBy(2); zOut.onclick = ()=>zoomBy(.5);
+  zSpin.onclick = ()=>setSpin(!spinning);
+  setSpin(spinning);
 
   let last = performance.now();
-  (function tick(t){ if (spinning && mode==='globe'){ rotation[0] += (t-last)*0.006; render(); } last = t; requestAnimationFrame(tick); })(last);
+  (function tick(t){
+    const dt = t - last; last = t;
+    if (mode==='globe'){
+      if (spinning){ rotation[0] += dt*0.006; dirty = true; }
+      if (fling){
+        rotation = [rotation[0] + fling[0]*dt, clampLat(rotation[1] + fling[1]*dt), 0];
+        const f = Math.exp(-dt/175);
+        fling = Math.hypot(fling[0], fling[1])*f < 1e-3 ? null : [fling[0]*f, fling[1]*f];
+        dirty = true;
+      }
+    }
+    if (dirty){ dirty = false; render(); }
+    requestAnimationFrame(tick);
+  })(last);
 
-  function flyTo(d){
-    if (mode!=='globe' || reduceMotion){ if (mode==='globe') rotation=[-d.lng, Math.max(-80,Math.min(80,-d.lat)),0]; pinned=true; show(d.id); return; }
-    spinning = false;
-    const from = rotation.slice(), to = [-d.lng, Math.max(-80,Math.min(80,-d.lat)), 0];
-    to[0] = from[0] + (((to[0]-from[0])+540)%360-180);
-    const ip = d3.interpolate(from, to);
-    d3.transition().duration(900).ease(d3.easeCubicInOut).tween('rot', ()=>t=>{ rotation=ip(t); render(); })
-      .on('end', ()=>{ pinned=true; show(d.id); });
+  // Bring a spot to the middle: the globe rotates to it, a zoomed-in flat map pans to it (an unzoomed one can't move).
+  // Runs as a transition on the SVG, so grabbing the map or zooming interrupts it.
+  function centerOn(lng, lat, done){
+    setSpin(false); fling = null;
+    const tr = svg.transition().duration(reduceMotion ? 0 : 800).ease(d3.easeCubicInOut);
+    if (mode === 'flat'){ const p = flat0([lng, lat]); tr.call(zoom.translateTo, p[0], p[1]); }
+    else {
+      const from = rotation.slice(), to = [-lng, clampLat(-lat), 0];
+      to[0] = from[0] + (((to[0]-from[0])+540)%360-180);
+      const ip = d3.interpolate(from, to);
+      tr.tween('rot', ()=>t=>{ rotation=ip(t); render(); });
+    }
+    if (done) tr.on('end', done);
   }
+  function flyTo(d){ centerOn(d.lng, d.lat, ()=>{ pinned=true; show(d.id); }); }
 
   const vG = $('vGlobe'), vF = $('vFlat');
   function setMode(m){
-    mode = m; proj = m==='globe' ? globe : flat;
+    mode = m; proj = m==='globe' ? globe : flat; fling = null;
     vG.setAttribute('aria-pressed', m==='globe'); vF.setAttribute('aria-pressed', m==='flat');
-    $('hint').textContent = m==='globe' ? 'Drag to spin the globe' : 'Hover or tap a pin';
-    svg.style('cursor', m==='globe' ? null : 'default'); render();
+    $('hint').textContent = m==='globe' ? 'Drag to spin, pinch to zoom' : 'Drag to pan, pinch to zoom';
+    zoom.translateExtent(m==='globe' ? [[-Infinity,-Infinity],[Infinity,Infinity]] : [[0,0],[W,H]]);
+    svg.call(zoom.transform, d3.zoomIdentity);
   }
   vG.onclick = ()=>setMode('globe'); vF.onclick = ()=>setMode('flat');
 
@@ -591,7 +777,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   });
 
   await load();
-  window.addEventListener('resize', ()=>{ if (selectedId) render(); });
+  window.addEventListener('resize', render);
 })();
 </script>
 </body>
