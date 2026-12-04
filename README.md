@@ -38,4 +38,4 @@ The real sign-ups are never in this repo and never reach preview deployments. Th
 
 [MIT](LICENSE)
 
-Map borders in `data/` come from [world-atlas](https://github.com/topojson/world-atlas) (ISC, see `data/LICENSE-world-atlas.txt`), built from Natural Earth (public domain).
+Map borders in `geo/` come from [world-atlas](https://github.com/topojson/world-atlas) (ISC, see `geo/LICENSE-world-atlas.txt`), built from Natural Earth (public domain).

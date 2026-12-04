@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/data/(.*)",
+      "source": "/geo/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

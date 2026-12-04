@@ -308,7 +308,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   };
   let geo = null, geoRes = null, detailRequested = false;
   function loadAtlas(res){
-    return fetch('/data/countries-'+res+'.json').then(r=>{ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(world=>{
+    return fetch('/geo/countries-'+res+'.json').then(r=>{ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(world=>{
       if (geoRes === '50m') return;  // never replace the detailed map with the coarse one
       geoRes = res;
       const land = topojson.feature(world, world.objects.land);
