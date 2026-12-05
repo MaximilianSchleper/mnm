@@ -80,11 +80,15 @@ h1 .count{color:var(--accent);font-variant-numeric:tabular-nums}
 .cl circle{fill:var(--accent);stroke:var(--pin-ring);stroke-width:2}
 .cl.me circle{fill:var(--ok)}
 .cl text{fill:var(--accent-ink);font:600 11px/1 var(--f-mono);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.card .people{display:flex;flex-direction:column;gap:12px;max-height:280px;overflow-y:auto;margin-top:10px}
-.card .person{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
-.card .person:first-child{padding-top:0;border-top:0}
-.card .person b{font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.15}
-.card .person .bald,.card .person .tags{margin-top:2px}
+.card .people{display:flex;flex-direction:column;max-height:280px;overflow-y:auto;margin-top:10px}
+.card .city{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;padding:12px 0 6px;background:var(--surface);
+  font:500 11px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.card .person{padding:12px 0;border-top:1px solid var(--line)}
+.card .person:first-child,.card .city + .person{border-top:0}
+.card .p-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card .person b{font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+.card .person .tags{margin-top:8px}
+.card .person .bald{margin-top:6px}
 .halo{fill:var(--accent);opacity:.18;pointer-events:none}
 .loading{position:absolute;left:16px;bottom:14px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 
@@ -94,7 +98,31 @@ h1 .count{color:var(--accent);font-variant-numeric:tabular-nums}
 .card h3{font-family:var(--f-display);font-weight:800;font-size:22px;margin:2px 0 0;line-height:1.1;padding-right:18px}
 .card .where{color:var(--muted);font-size:13px;margin-top:2px}
 .card .tags{margin-top:10px}
-.card .x{position:absolute;top:8px;right:10px;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+.card .x{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;
+  background:transparent;color:var(--muted);cursor:pointer}
+.card .x svg{width:12px;height:12px}
+.card-handle{display:contents}
+/* A phone-sized map is too small to float the card over, so there it is a bottom sheet below the map (sized in
+   revealMap), modelled on the CONUS app's Sheet. No scrim, so the globe above stays usable. */
+@media (max-width: 600px){
+  .card{position:fixed;z-index:15;left:0;right:0;bottom:0;top:auto;width:auto;height:var(--sheet-h, 50dvh);display:flex;flex-direction:column;
+    padding:0;border:0;border-radius:1.75rem 1.75rem 0 0;box-shadow:0 -8px 30px rgba(10,16,40,.18);
+    transition:transform .4s cubic-bezier(.25,1,.5,1), visibility 0s}
+  .card[hidden]{display:flex!important;visibility:hidden;transform:translateY(100%);
+    transition:transform .4s cubic-bezier(.2,.8,.2,1), visibility 0s .4s}
+  .card-handle{display:flex;justify-content:center;flex:none;height:22px;touch-action:none}
+  .card-handle::before{content:"";width:2.5rem;height:.28rem;border-radius:.28rem;background:var(--line);margin-top:8px}
+  .card .x{top:14px;right:14px;width:40px;height:40px;background:var(--surface);color:var(--ink);
+    box-shadow:0 1px 3px rgba(10,16,40,.14), 0 4px 14px rgba(10,16,40,.12)}
+  .card .x svg{width:16px;height:16px}
+  .card-head{flex:none;padding:6px 68px 12px 20px;touch-action:none}
+  .card-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 20px calc(40px + env(safe-area-inset-bottom))}
+  .card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent, var(--surface));pointer-events:none}
+  .card-body::-webkit-scrollbar{display:none}
+  .card .people{max-height:none;overflow:visible;margin-top:0}
+  .card .city{padding-top:4px}
+  .stage{scroll-margin-top:max(8px, env(safe-area-inset-top))}
+}
 .bald{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:8px}
 
 .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -150,7 +178,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .remove{appearance:none;background:transparent;border:0;padding:4px 0;color:var(--danger);font:500 14px/1.3 var(--f-body);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .remove:disabled{opacity:.55;cursor:default}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px, env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-@media (prefers-reduced-motion: reduce){.meter span,.seg::before,.seg button,.row,#zSpin{transition:none}}
+@media (prefers-reduced-motion: reduce){.meter span,.seg::before,.seg button,.row,#zSpin,.card,.card[hidden]{transition:none}}
 </style>
 <!-- Vercel Web Analytics: cookieless page-view counts, no personal data. -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -281,7 +309,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   let proj = globe, mode = 'globe', rotation = [-13.4, -30, 0], spinning = !reduceMotion, zt = d3.zoomIdentity;
   let clSel = gPins.selectAll('g.cl'), clusters = [];
   let maxes = [], selectedId = null, shownKey = null, pinned = false, touchMode = false;
-  window.addEventListener('touchstart', ()=>{ touchMode = true; }, {passive:true, once:true});
+  // Capture phase: the map's zoom handler stops touch events from bubbling, and the first touch is often on the map.
+  window.addEventListener('touchstart', ()=>{ touchMode = true; }, {passive:true, once:true, capture:true});
 
   // The base map is drawn on a canvas under the SVG pins. Every border point is stored once as a unit
   // vector, so a globe frame is one matrix multiply per point instead of d3's projection pipeline.
@@ -440,8 +469,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       const g = enter.append('g').attr('class','cl').attr('tabindex',0).attr('role','button');
       g.append('circle'); g.append('text');
       g.on('mousedown', e=>e.preventDefault())
-       .on('mouseenter', (e,c)=>{ if(!touchMode) show(c.members[0].id); })
-       .on('mouseleave', ()=>{ if(!touchMode && !pinned) hideSoon(); })
+       .on('mouseenter', (e,c)=>{ if(hoverCards()) show(c.members[0].id); })
+       .on('mouseleave', ()=>{ if(hoverCards() && !pinned) hideSoon(); })
        .on('click', (e,c)=>{ e.stopPropagation(); openPin(c); })
        .on('keydown', (e,c)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openPin(c); } });
       return g;
@@ -459,7 +488,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       card.hidden = false; placeCard([sel.x, sel.y]);
     } else {
       halo.style('display','none');
-      if (selectedId){ card.hidden = true; shownKey = null; }
+      // A sheet stays open while its pin is turned behind the globe; the floating card has nothing to point at.
+      if (selectedId && !sheetCard.matches){ card.hidden = true; shownKey = null; }
     }
   }
 
@@ -468,35 +498,86 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   const BALD = {yes:'Bald', no:'Not bald'};
   const tagsHTML = d => d.skills && d.skills.length ? '<div class="tags">' + d.skills.map(s=>'<span class="tag">'+esc(s)+'</span>').join('') + '</div>' : '';
   const baldHTML = d => d.bald ? '<div class="bald">Bald status: ' + BALD[d.bald] + '</div>' : '';
-  const numTxt = d => 'MAX #' + String(d.n).padStart(2,'0') + (d.id===myId ? ' · YOU' : '');
+  const shortNum = d => '#' + String(d.n).padStart(2,'0') + (d.id===myId ? ' · you' : '');
+  const X_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  // A Max picked from the roster leads the card, so they are not buried in a big cluster.
+  let focusId = null;
   function fillCard(c){
     shownKey = c.key;
-    const ms = c.members.slice().sort((a,b)=>a.n-b.n);
-    let html = '<button class="x" type="button" aria-label="Close">×</button>';
+    const ms = c.members.slice().sort((a,b)=>(b.id===focusId) - (a.id===focusId) || a.n-b.n);
+    let head, body;
     if (ms.length === 1){
       const d = ms[0];
-      html += '<div class="num">' + numTxt(d) + '</div><h3>' + esc(d.name) + '</h3>'
-        + '<div class="where">' + esc(d.city) + (d.country? ', ' + esc(d.country):'') + '</div>'
-        + tagsHTML(d) + baldHTML(d);
+      head = '<div class="num">MAX ' + shortNum(d).toUpperCase() + '</div><h3>' + esc(d.name) + '</h3>';
+      body = '<div class="where">' + esc(d.city) + (d.country? ', ' + esc(d.country):'') + '</div>' + tagsHTML(d) + baldHTML(d);
     } else {
-      const cities = [...new Set(ms.map(m=>m.city))];
-      html += '<div class="num">' + ms.length + ' MAXES</div><h3>' + esc(cities.slice(0,2).join(' & ')) + (cities.length>2 ? ' + more' : '') + '</h3>'
-        + '<div class="people">' + ms.map(d =>
-            '<div class="person"><div class="num">' + numTxt(d) + '</div><b>' + esc(d.name) + '</b>'
-            + (cities.length>1 ? '<div class="where">' + esc(d.city) + '</div>' : '')
-            + tagsHTML(d) + baldHTML(d) + '</div>').join('') + '</div>';
+      // Grouped by city, biggest first (the focused Max's city leading): each city heads its group once instead of
+      // repeating on every row.
+      const cities = d3.groups(ms, m=>m.city).sort((a,b)=>(b[1][0].id===focusId) - (a[1][0].id===focusId) || b[1].length - a[1].length);
+      const person = d => '<div class="person"><div class="p-top"><b>' + esc(d.name) + '</b><span class="num">' + shortNum(d) + '</span></div>'
+        + tagsHTML(d) + baldHTML(d) + '</div>';
+      head = '<div class="num">' + ms.length + ' MAXES</div><h3>' + esc(cities.slice(0,2).map(g=>g[0]).join(' & ')) + (cities.length>2 ? ' + more' : '') + '</h3>';
+      body = '<div class="people">' + cities.map(([city, group]) =>
+        (cities.length>1 ? '<div class="city">' + esc(city) + '<span>' + group.length + '</span></div>' : '') + group.map(person).join('')).join('') + '</div>';
     }
-    card.innerHTML = html;
+    card.innerHTML = '<div class="card-handle"><button class="x" type="button" aria-label="Close">' + X_ICON + '</button></div>'
+      + '<div class="card-head">' + head + '</div><div class="card-body">' + body + '</div>';
     card.querySelector('.x').onclick = (e)=>{ e.stopPropagation(); pinned=false; hide(); };
   }
   let hideT = null;
   function hideSoon(){ clearTimeout(hideT); hideT = setTimeout(hide, 250); }
   function show(id){ clearTimeout(hideT); selectedId = id; setSpin(false); render(); }
   function hide(){ clearTimeout(hideT); selectedId = null; shownKey = null; card.hidden = true; render(); }
-  function openPin(c){ pinned = true; show(c.members[0].id); const [lng, lat] = proj.invert([c.x, c.y]); centerOn(lng, lat); }
+  // Must match the max-width media query on .card.
+  const sheetCard = window.matchMedia('(max-width: 600px)');
+  // The sheet only opens on a tap; hovering is for the floating card on wide screens with a mouse.
+  const hoverCards = () => !touchMode && !sheetCard.matches;
+  // On a phone the map is scrolled to the top of the screen and the sheet fills the rest below it, but never
+  // less than half the screen.
+  function revealMap(){
+    stage.scrollIntoView({behavior: reduceMotion?'auto':'smooth', block: sheetCard.matches ? 'start' : 'center'});
+    if (sheetCard.matches) card.style.setProperty('--sheet-h', Math.max(innerHeight/2, innerHeight - stage.offsetHeight - 24) + 'px');
+  }
+  function pinCard(id){ pinned = true; show(id); if (sheetCard.matches) revealMap(); }
+  function openPin(c){ focusId = null; shownKey = null; pinCard(c.members[0].id); const [lng, lat] = proj.invert([c.x, c.y]); centerOn(lng, lat); }
   card.addEventListener('mouseenter', ()=>clearTimeout(hideT));
-  card.addEventListener('mouseleave', ()=>{ if(!touchMode && !pinned) hideSoon(); });
+  card.addEventListener('mouseleave', ()=>{ if(hoverCards() && !pinned) hideSoon(); });
+
+  // Sheet dismissal, as in CONUS: drag the handle, or pull down once the list is scrolled to the top. A flick
+  // (over 0.9 px/ms) or dragging past half the height closes it; anything else snaps back.
+  let drag = null;
+  card.addEventListener('touchstart', e=>{
+    if (!sheetCard.matches) return;
+    const y = e.touches[0].clientY, body = card.querySelector('.card-body');
+    const onHandle = !body.contains(e.target);
+    if (onHandle || body.scrollTop <= 0) drag = {y0: y, dy: 0, active: onHandle, trail: [[e.timeStamp, y]]};
+  }, {passive:true});
+  card.addEventListener('touchmove', e=>{
+    if (!drag) return;
+    const y = e.touches[0].clientY, dy = y - drag.y0;
+    if (!drag.active){
+      if (dy < -10){ drag = null; return; }
+      // Pulling down at the top would only rubber-band, and a scroll that has started can no longer be cancelled.
+      if (dy > 0) e.preventDefault();
+      if (dy <= 10) return;
+      drag.active = true;
+    }
+    e.preventDefault();
+    drag.dy = Math.max(0, dy);
+    drag.trail.push([e.timeStamp, y]);
+    while (e.timeStamp - drag.trail[0][0] > 80) drag.trail.shift();
+    card.style.transition = 'none'; card.style.transform = 'translateY(' + drag.dy + 'px)';
+  }, {passive:false});
+  card.addEventListener('touchend', ()=>{
+    const d = drag; drag = null;
+    if (!d || !d.active) return;
+    const a = d.trail[0], b = d.trail[d.trail.length-1], v = b[0] > a[0] ? (b[1]-a[1])/(b[0]-a[0]) : 0;
+    card.style.transition = card.style.transform = '';
+    if (v > .9 || d.dy > card.offsetHeight/2){ pinned = false; hide(); }
+  });
+
   function placeCard(p){
+    if (sheetCard.matches){ card.style.left = card.style.top = ''; return; }
     const r = svg.node().getBoundingClientRect(), s = stage.getBoundingClientRect(), k = r.width / W;
     const x = r.left - s.left + p[0]*k, y = r.top - s.top + p[1]*k;
     const cw = card.offsetWidth, ch = card.offsetHeight;
@@ -582,7 +663,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     }
     if (done) tr.on('end', done);
   }
-  function flyTo(d){ centerOn(d.lng, d.lat, ()=>{ pinned=true; show(d.id); }); }
+  function flyTo(d){ centerOn(d.lng, d.lat, ()=>{ focusId = d.id; shownKey = null; pinCard(d.id); }); }
 
   const vG = $('vGlobe'), vF = $('vFlat');
   function setMode(m){
@@ -656,11 +737,11 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     if (!maxes.length){ list.innerHTML = '<div class="empty">No Maxes on the map yet. Hit “Put yourself on the map” to be pin number one.</div>'; return; }
     rows.forEach(m=>{
       const b = document.createElement('button'); b.type='button'; b.className='row';
-      b.innerHTML = '<div class="top"><b>'+esc(m.name)+'</b><span class="num">#'+String(m.n).padStart(2,'0')+(m.id===myId?' · you':'')+'</span></div>'
+      b.innerHTML = '<div class="top"><b>'+esc(m.name)+'</b><span class="num">'+shortNum(m)+'</span></div>'
         + '<div class="where">'+esc(m.city)+(m.country?', '+esc(m.country):'')+'</div>'
         + ((m.skills||[]).length ? '<div class="tags">'+m.skills.map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div>' : '')
         + (m.bald ? '<div class="bald">Bald status: '+BALD[m.bald]+'</div>' : '');
-      b.onclick = ()=>{ stage.scrollIntoView({behavior: reduceMotion?'auto':'smooth', block:'center'}); flyTo(m); };
+      b.onclick = ()=>{ revealMap(); flyTo(m); };
       list.append(b);
     });
   }
@@ -762,7 +843,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       await load(list => list.some(m=>m.id===j.max.id) ? list.map(m=>m.id===j.max.id ? j.max : m) : [...list, j.max]);
       const me = maxes.find(m=>m.id===myId);
       toast(me ? 'You\'re Max #' + me.n + ' on the map' : 'Saved');
-      if (me){ stage.scrollIntoView({behavior: reduceMotion?'auto':'smooth', block:'center'}); flyTo(me); }
+      if (me){ revealMap(); flyTo(me); }
     } catch(err){ fail(err.message); }
     finally { btn.disabled = false; btn.textContent = label; }
   });
