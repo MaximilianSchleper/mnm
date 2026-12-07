@@ -5,6 +5,7 @@
 //   { action: 'send', email, id, token }   "This is me": claim pin `id`, which has no
 //       email yet (or add an email to your own pin).
 //   { action: 'send', email }       log in to the pin already linked to that email.
+//   { action: 'check', email }      is this email linked to a pin yet? (no email is sent)
 //   { action: 'verify', link, token }   the page calls this when someone opens a
 //       link. Creates or claims the pin, and lets this browser's token edit it.
 //
@@ -117,6 +118,14 @@ export default async function handler(req, res) {
       if (linked) return json(res, 409, { error: `That email already has a pin (${linked.name}). Use "Log in" instead.` });
       const id = randomBytes(10).toString('hex');
       return deliver(req, res, email, pin.name, { i: id, e: email, p: placePin(pin) }, 'signup');
+    }
+
+    // Lets the Log in panel show "Which one is you?" while the email is typed, before anything is sent.
+    if (b.action === 'check') {
+      const email = normEmail(b.email);
+      if (!validEmail(email)) return json(res, 400, { error: 'That doesn\'t look like an email address.' });
+      const linked = (await readAll()).some((m) => m.email === email);
+      return json(res, 200, { linked, claimsOpen: CLAIMS_OPEN });
     }
 
     if (b.action === 'send') {

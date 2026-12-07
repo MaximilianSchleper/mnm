@@ -288,6 +288,8 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
     <button class="btn" id="lSubmit" type="submit">Send me a link</button>
   </form>
   <div id="lPick" class="pick" hidden>
+    <p class="help" style="margin:0;font-size:14px"><b style="color:var(--ink);font-size:16px;display:block;margin-bottom:4px">Which one is you?</b>No pin is linked to this email yet. Pick yours and we'll send the link there.</p>
+    <p class="trust" style="margin:0">🤝 Honor system: we trust you to only claim your own pin. We'd find out anyway, so let's skip the embarrassment 😄</p>
     <input type="text" id="p-filter" placeholder="Search by name or city" autocomplete="off" aria-label="Search pins">
     <ul class="picklist" id="pList"></ul>
     <div class="err" id="pErr" role="alert" hidden></div>
@@ -882,7 +884,8 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
   function openLogin(d){
     claimFor = d || null;
     const own = d && d.id===myId;
-    $('lErr').hidden = true; $('lDone').hidden = true; $('lPick').hidden = true; $('lform').hidden = false;
+    $('lErr').hidden = true; $('lDone').hidden = true; $('lPick').hidden = true; $('lform').hidden = false; $('lSubmit').hidden = false;
+    $('lSubmit').textContent = 'Send me a link'; checkSeq++;
     $('lTrust').hidden = !(d && !own);
     $('lEyebrow').textContent = d ? 'Max #' + String(d.n).padStart(2,'0') : 'Welcome back';
     $('lTitle').textContent = own ? 'Add your email' : d ? 'Is this you, ' + d.name + '?' : 'Log in';
@@ -896,7 +899,7 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
   function closeLogin(){ lsheet.hidden = true; scrim.hidden = true; }
   function showSent(email, devLink, what){
     $('lEyebrow').textContent = 'Almost there'; $('lTitle').textContent = 'Check your email';
-    $('lform').hidden = true; $('lPick').hidden = true; $('lTrust').hidden = true;
+    $('lform').hidden = true; $('lPick').hidden = true; $('lTrust').hidden = true; $('lIntro').textContent = '';
     const box = $('lDone'); box.hidden = false;
     box.innerHTML = '<b>Link sent to ' + esc(email) + '</b><span>' + esc(what) + ' It works for one hour, on any device. Nothing there? Check your spam folder.</span>'
       + (devLink ? '<span class="hint">Demo mode, no email sent: <a href="' + esc(devLink) + '">open the link</a></span>' : '');
@@ -904,16 +907,32 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
   }
   // "Log in" with an email that has no pin yet: pick your (unclaimed) pin from a list.
   let pickEmail = '';
+  // Shown right under the email field, as soon as we know the email has no pin yet.
   function showPick(email){
     pickEmail = email;
-    $('lEyebrow').textContent = 'First time here'; $('lTitle').textContent = 'Which one is you?';
-    $('lIntro').textContent = 'No pin is linked to ' + email + ' yet. Pick yours and we\'ll send the link there.';
-    $('lform').hidden = true; $('pErr').hidden = true; $('lTrust').hidden = false;
-    const pick = $('lPick'); pick.hidden = false;
-    const f = $('p-filter'); f.value = '';
+    $('lErr').hidden = true; $('pErr').hidden = true; $('lSubmit').hidden = true;
+    const pick = $('lPick');
+    if (pick.hidden){ $('p-filter').value = ''; pick.hidden = false; }
     renderPick();
-    setTimeout(()=>f.focus(), 30);
   }
+  function hidePick(){ $('lPick').hidden = true; $('lSubmit').hidden = false; }
+  // While typing in Log in: check (after a short pause) whether the email already has a pin.
+  let checkSeq = 0, checkTimer = null;
+  $('l-email').addEventListener('input', ()=>{
+    clearTimeout(checkTimer);
+    const seq = ++checkSeq;
+    const email = $('l-email').value.trim();
+    if (claimFor || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ if (!claimFor) hidePick(); $('lSubmit').textContent = 'Send me a link'; return; }
+    checkTimer = setTimeout(async ()=>{
+      try {
+        const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'check', email })});
+        const j = await r.json().catch(()=>({}));
+        if (seq !== checkSeq || !r.ok) return;
+        if (!j.linked && j.claimsOpen && maxes.some(m=>!m.hasLogin)) showPick(email);
+        else { hidePick(); $('lSubmit').textContent = j.linked ? 'Send me a login link' : 'Send me a link'; }
+      } catch(e){}
+    }, 450);
+  });
   function renderPick(){
     const q = $('p-filter').value.trim().toLowerCase();
     const list = maxes.filter(m=>!m.hasLogin && m.id!==myId)
@@ -927,6 +946,8 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
   $('pList').addEventListener('click', async (e)=>{
     const b = e.target.closest('button[data-id]'); if (!b) return;
     const d = maxes.find(m=>m.id===b.dataset.id); if (!d) return;
+    const typed = $('l-email').value.trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)) pickEmail = typed;
     $('pErr').hidden = true; b.disabled = true;
     try {
       const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'send', email: pickEmail, id: d.id, token })});
