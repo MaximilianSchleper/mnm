@@ -126,7 +126,7 @@ export default async function handler(req, res) {
       const linked = all.find((m) => m.email === email);
 
       if (!b.id) {
-        if (!linked) return json(res, 404, { error: CLAIMS_OPEN
+        if (!linked) return json(res, 404, { code: 'no_pin', claimsOpen: CLAIMS_OPEN, error: CLAIMS_OPEN
           ? 'No pin is linked to that email yet. Find your pin on the map and tap "This is me".'
           : 'No pin is linked to that email. Check for typos, or join the map.' });
         return deliver(req, res, email, linked.name, { i: linked.id, e: email }, 'login');
