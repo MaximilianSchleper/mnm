@@ -249,7 +249,7 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
     <div class="field" id="emailField">
       <label for="f-email">Email</label>
       <input type="email" id="f-email" maxlength="120" placeholder="max@example.com" autocomplete="email" inputmode="email">
-      <span class="help">Never shown on the map. We send you a link to confirm, and it's how you log in later from any device.</span>
+      <span class="help">🔒 Never shown on the map or shared with the other Maxes. It's only used to confirm your pin and send you login links.</span>
     </div>
     <div class="field" id="loginState" hidden></div>
     <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input type="text" id="f-website" tabindex="-1"></div>
@@ -273,6 +273,7 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
     <div class="field">
       <label for="l-email">Email</label>
       <input type="email" id="l-email" maxlength="120" placeholder="max@example.com" autocomplete="email" inputmode="email">
+      <span class="help">🔒 Never shown on the map or shared with the other Maxes. It's only used to claim your pin and send you login links.</span>
     </div>
     <div class="err" id="lErr" role="alert" hidden></div>
     <button class="btn" id="lSubmit" type="submit">Send me a link</button>
