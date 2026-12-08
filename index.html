@@ -885,7 +885,8 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
     claimFor = d || null;
     const own = d && d.id===myId;
     $('lErr').hidden = true; $('lDone').hidden = true; $('lPick').hidden = true; $('lform').hidden = false; $('lSubmit').hidden = false;
-    $('lSubmit').textContent = 'Send me a link'; checkSeq++;
+    $('lSubmit').textContent = 'Send me a link'; $('lSubmit').disabled = false; checkSeq++;
+    if (!d) checkEmail(0, true);
     $('lTrust').hidden = !(d && !own);
     $('lEyebrow').textContent = d ? 'Max #' + String(d.n).padStart(2,'0') : 'Welcome back';
     $('lTitle').textContent = own ? 'Add your email' : d ? 'Is this you, ' + d.name + '?' : 'Log in';
@@ -916,23 +917,37 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
     renderPick();
   }
   function hidePick(){ $('lPick').hidden = true; $('lSubmit').hidden = false; }
-  // While typing in Log in: check (after a short pause) whether the email already has a pin.
-  let checkSeq = 0, checkTimer = null;
-  $('l-email').addEventListener('input', ()=>{
+  let checkSeq = 0, checkTimer = null, checked = null;
+  // Log in: before anything can be sent, check whether the email already has a pin.
+  // Linked: "Send me a login link". Not linked: pick your pin from the list (no send button).
+  // Runs when the panel opens (the field may already be filled), on typing and on autofill.
+  const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  function setSend(text, enabled){ const b = $('lSubmit'); b.hidden = false; b.textContent = text; b.disabled = !enabled; }
+  function checkEmail(delay, force){
+    if (claimFor) return;
+    const email = $('l-email').value.trim();
+    if (!force && email === checked) return;  // e.g. the field lost focus without changing
+    checked = email;
     clearTimeout(checkTimer);
     const seq = ++checkSeq;
-    const email = $('l-email').value.trim();
-    if (claimFor || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ if (!claimFor) hidePick(); $('lSubmit').textContent = 'Send me a link'; return; }
+    $('lErr').hidden = true;
+    if (!emailOk(email)){ hidePick(); setSend('Send me a link', false); return; }
+    hidePick(); setSend('Checking…', false);
     checkTimer = setTimeout(async ()=>{
       try {
         const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'check', email })});
         const j = await r.json().catch(()=>({}));
-        if (seq !== checkSeq || !r.ok) return;
-        if (!j.linked && j.claimsOpen && maxes.some(m=>!m.hasLogin)) showPick(email);
-        else { hidePick(); $('lSubmit').textContent = j.linked ? 'Send me a login link' : 'Send me a link'; }
-      } catch(e){}
-    }, 450);
-  });
+        if (seq !== checkSeq) return;
+        if (!r.ok) throw new Error();
+        if (j.linked) return setSend('Send me a login link', true);
+        if (j.claimsOpen && maxes.some(m=>!m.hasLogin && m.id!==myId)) return showPick(email);
+        setSend('Send me a link', false);
+        $('lErr').textContent = 'No pin is linked to that email. Check for typos, or join the map.'; $('lErr').hidden = false;
+      } catch(e){ if (seq === checkSeq) setSend('Send me a link', true); }  // check failed: let them try sending
+    }, delay);
+  }
+  $('l-email').addEventListener('input', ()=>checkEmail(450));
+  $('l-email').addEventListener('change', ()=>checkEmail(0));
   function renderPick(){
     const q = $('p-filter').value.trim().toLowerCase();
     const list = maxes.filter(m=>!m.hasLogin && m.id!==myId)
