@@ -6,7 +6,8 @@
 //                     per-person backup, and used to rebuild the index.
 //
 // Who may edit a pin:
-//   - the browser whose token hashes to the pin's id (how every pin started), or
+//   - the browser whose token hashes to the pin's id (how every pin started),
+//     unless that browser logged out (`originOut`), or
 //   - any browser whose token hash is in the pin's `keys` list. Keys are added
 //     when someone confirms a login link sent to the pin's email.
 // `email` and `keys` are private: publicMax() strips them before anything is
@@ -45,7 +46,14 @@ export function cleanToken(t) {
 
 export function owns(max, token) {
   if (!max || !token) return false;
-  return max.id === idFor(token) || (Array.isArray(max.keys) && max.keys.includes(keyFor(token)));
+  return (max.id === idFor(token) && !max.originOut) || (Array.isArray(max.keys) && max.keys.includes(keyFor(token)));
+}
+
+// "Log out on this device": this token stops working for the pin. Other devices stay logged in.
+export function withoutToken(max, token) {
+  const out = { ...max, keys: (max.keys || []).filter((k) => k !== keyFor(token)) };
+  if (max.id === idFor(token)) out.originOut = true; // the browser that first made the pin
+  return out;
 }
 
 export function addKey(max, token) {
@@ -88,7 +96,7 @@ export function placePin(pin, prev) {
 }
 
 export function publicMax(m) {
-  const { email, keys, ...rest } = m;
+  const { email, keys, originOut, ...rest } = m;
   return { ...rest, hasLogin: !!email };
 }
 
