@@ -144,6 +144,7 @@ h2{font-family:var(--f-display);font-weight:800;font-size:28px;margin:0}
 .row b{font-family:var(--f-display);font-weight:800;font-size:18px;min-width:0;overflow-wrap:anywhere}
 .row .num{font-family:var(--f-mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .row .where{color:var(--muted);font-size:13px}
+.row .plink{margin-top:0;font-size:13px}
 .row .bald{margin-top:0}
 .empty{color:var(--muted);padding:24px;border:1px dashed var(--line);border-radius:14px;text-align:center;grid-column:1/-1}
 footer{color:var(--muted);font-size:12px;font-family:var(--f-mono)}
@@ -199,6 +200,10 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
 @media (prefers-reduced-motion: reduce){.meter span,.seg::before,.seg button,.row,#zSpin,.card,.card[hidden]{transition:none}}
 </style>
 <!-- Vercel Web Analytics: cookieless page-view counts, no personal data. -->
+<script>
+  // Logins are kept per web address, and login links open www. So the old vercel.app address forwards there.
+  if (location.hostname === 'max-network-map.vercel.app') location.replace('https://www.max-network-map.com' + location.pathname + location.search + location.hash);
+</script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -817,12 +822,15 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
     $('shown').textContent = maxes.length ? rows.length + ' of ' + maxes.length : '';
     if (!maxes.length){ list.innerHTML = '<div class="empty">No Maxes on the map yet. Hit “Put yourself on the map” to be pin number one.</div>'; return; }
     rows.forEach(m=>{
-      const b = document.createElement('button'); b.type='button'; b.className='row';
+      // A box, not a <button>, so the Max's link inside can be its own tap target.
+      const b = document.createElement('div'); b.className='row'; b.tabIndex = 0; b.setAttribute('role','button');
       b.innerHTML = '<div class="top"><b>'+esc(m.name)+'</b><span class="num">'+shortNum(m)+'</span></div>'
         + '<div class="where">'+esc(m.city)+(m.country?', '+esc(m.country):'')+'</div>'
         + ((m.skills||[]).length ? '<div class="tags">'+m.skills.map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div>' : '')
+        + linkHTML(m)
         + (m.bald ? '<div class="bald">Bald status: '+BALD[m.bald]+'</div>' : '');
-      b.onclick = ()=>{ revealMap(); flyTo(m); };
+      b.onclick = (e)=>{ if (e.target.closest('a')) return; revealMap(); flyTo(m); };
+      b.onkeydown = (e)=>{ if (e.target === b && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); revealMap(); flyTo(m); } };
       list.append(b);
     });
   }
