@@ -1,12 +1,16 @@
 // Local dev server: `npm run dev`, then open http://localhost:3000
 //
-// Serves index.html and runs api/maxes.js the way Vercel does, with no Vercel
+// Serves index.html and runs the api/ functions the way Vercel does, with no Vercel
 // account needed. Without BLOB_READ_WRITE_TOKEN the API is in demo mode
 // (fake Maxes, in memory), which is what you want for local work.
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import handler from './api/maxes.js';
+import maxes from './api/maxes.js';
+import login from './api/login.js';
+import admin from './api/admin.js';
+
+const api = { '/api/maxes': maxes, '/api/login': login, '/api/admin': admin };
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -19,7 +23,7 @@ function withHelpers(res) {
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
-    if (url.pathname === '/api/maxes') return await handler(req, withHelpers(res));
+    if (api[url.pathname]) return await api[url.pathname](req, withHelpers(res));
     const data = url.pathname.match(/^\/geo\/(countries-(?:110m|50m)\.json)$/);
     if (data) {
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
