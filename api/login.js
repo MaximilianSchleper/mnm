@@ -19,6 +19,7 @@
 //   RESEND_API_KEY, MAIL_FROM   send the emails through Resend
 //   LOGIN_SECRET                signs links (falls back to the Blob token)
 //   SITE_URL                    where links point (default https://www.max-network-map.com)
+//   MAIL_REPLY_TO               optional real inbox for replies (helps deliverability)
 // In demo mode no email is sent: the link is logged and returned as `devLink`.
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -65,21 +66,44 @@ function tooSoon(email) {
   return false;
 }
 
+// Subject, button label, and what the link does. Short, plain and personal: new sending domains land
+// in spam more easily when mails look generic or are a bare link.
 const WHAT = {
-  signup: ['Confirm your pin on the Max Network Map', 'put your pin on the map'],
-  claim: ['Confirm your pin on the Max Network Map', 'confirm that this pin is yours'],
-  login: ['Your Max Network Map login link', 'log in and edit your pin'],
+  signup: ['Confirm your pin on the Max Network Map', 'Put me on the map', 'Tap the button to put your pin on the map.'],
+  claim: ['Confirm your pin on the Max Network Map', 'Yes, this is my pin', 'Tap the button to confirm that this pin is yours. After that you can edit it from any device.'],
+  login: ['Your login link for the Max Network Map', 'Log me in', 'Tap the button to log in and edit your pin.'],
 };
+
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Sent with both a plain-text and an HTML part; mails with only one of them, or only a bare link,
+// score worse with spam filters. No images or tracking, on purpose.
+export function buildMail(name, link, kind) {
+  const [subject, button, what] = WHAT[kind];
+  const site = (process.env.SITE_URL || 'https://www.max-network-map.com').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const why = `You're getting this because this address was entered on ${site}, the map of the Max WhatsApp group. If that wasn't you, just ignore this email.`;
+  const text = `Hi ${name},\n\n${what}\n\n${button}: ${link}\n\nThe link works for one hour.\n\n${why}\n`;
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f3f4f8">
+<div style="max-width:480px;margin:0 auto;padding:32px 24px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#141a33;font-size:16px;line-height:1.5">
+<p style="margin:0 0 16px">Hi ${escHtml(name)},</p>
+<p style="margin:0 0 24px">${escHtml(what)}</p>
+<p style="margin:0 0 24px"><a href="${escHtml(link)}" style="display:inline-block;background:#2f45d0;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${escHtml(button)}</a></p>
+<p style="margin:0 0 24px;font-size:14px;color:#5b6178">The link works for one hour.</p>
+<p style="margin:0;font-size:13px;color:#8a8fa3">${escHtml(why)}</p>
+</div></body></html>`;
+  return { subject, text, html };
+}
 
 async function sendMail(to, name, link, kind) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw Object.assign(new Error('RESEND_API_KEY is not set'), { mail: true });
-  const [subject, verb] = WHAT[kind];
-  const text = `Hi ${name},\n\nOpen this link to ${verb}:\n\n${link}\n\nIt works for one hour. If you didn't ask for this, ignore this email.\n\nMax Network Map\n`;
+  const { subject, text, html } = buildMail(name, link, kind);
+  const body = { from: process.env.MAIL_FROM || 'Max Network Map <login@max-network-map.com>', to: [to], subject, text, html };
+  if (process.env.MAIL_REPLY_TO) body.reply_to = process.env.MAIL_REPLY_TO; // a real inbox people can answer
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM || 'Max Network Map <login@max-network-map.com>', to: [to], subject, text }),
+    body: JSON.stringify(body),
   });
   if (!r.ok) throw Object.assign(new Error('Resend ' + r.status + ': ' + (await r.text())), { mail: true });
 }
