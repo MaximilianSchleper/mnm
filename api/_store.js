@@ -83,7 +83,23 @@ export function readPin(b) {
   if (!city || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
     return { error: 'Pick your city from the suggestions so we can place your pin.' };
   if (b.consent !== true) return { error: 'Tick the box to appear on the public map.' };
-  return { pin: { name, city, country, skills, bald, lat, lng } };
+  const link = cleanLink(b.link);
+  if (link === null) return { error: 'That link doesn\'t look right. Paste a web address like linkedin.com/in/you.' };
+  return { pin: { name, city, country, skills, bald, link, lat, lng } };
+}
+
+// Optional public link (website, LinkedIn, Instagram, ...). Returns '' for none, null if invalid.
+// Only http(s), so nobody can put a javascript: link on the map.
+export function cleanLink(v) {
+  let s = String(v ?? '').trim();
+  if (!s) return '';
+  if (s.length > 200 || /[\s<>"]/.test(s)) return null;
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.') || u.username || u.password) return null;
+    return u.href.length <= 220 ? u.href : null;
+  } catch { return null; }
 }
 
 // Small random offset (~2 km) so Maxes in the same city don't stack, and nobody's exact spot is shown.

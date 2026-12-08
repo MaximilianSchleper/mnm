@@ -24,6 +24,7 @@ const seed = [
 // The rest have no email, so "This is me" shows on them.
 seed[0].email = 'max.demo@example.com';
 seed[1].email = 'max.example@example.com';
+seed[1].link = 'https://example.com/max-example';
 
 const store = new Map(seed.map((m) => [m.id, m]));
 
