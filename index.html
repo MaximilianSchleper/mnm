@@ -158,8 +158,8 @@ form{display:flex;flex-direction:column;gap:18px}
 .field{display:flex;flex-direction:column;gap:6px;position:relative}
 label,.legend{font-weight:600;font-size:14px}
 .help{color:var(--muted);font-size:12px}
-input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
-input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
+input[type=text],input[type=email]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
+input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
 .suggest{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;z-index:2;box-shadow:0 10px 24px rgba(10,16,40,.15);list-style:none;padding:0;margin-block:4px 0}
 .suggest li{padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
 .suggest li[aria-selected="true"],.suggest li:hover{background:var(--chip)}
@@ -177,6 +177,22 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .err{color:var(--danger);font-size:14px}
 .remove{appearance:none;background:transparent;border:0;padding:4px 0;color:var(--danger);font:500 14px/1.3 var(--f-body);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .remove:disabled{opacity:.55;cursor:default}
+.linkbtn{appearance:none;background:transparent;border:0;padding:0;color:var(--accent);font:500 13px/1.3 var(--f-body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.person .claim{margin:2px 0 6px}
+.claim{appearance:none;margin-top:10px;align-self:flex-start;border:1px solid var(--accent);background:transparent;color:var(--accent);font:600 13px/1 var(--f-body);padding:8px 12px;border-radius:999px;cursor:pointer}
+.claim:hover{background:var(--accent);color:var(--accent-ink)}
+.trust{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--chip);font-size:14px;line-height:1.45}
+.pick{display:flex;flex-direction:column;gap:14px}.pick[hidden]{display:none}
+.picklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:min(52vh,460px);overflow:auto}
+.picklist button{width:100%;text-align:left;appearance:none;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.picklist button:hover,.picklist button:focus-visible{border-color:var(--accent);outline:none}
+.picklist b{font-family:var(--f-display);font-size:16px}
+.picklist span{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{background:var(--chip);border-radius:12px;padding:14px 16px;font-size:14px;display:flex;flex-direction:column;gap:8px}
+.status b{font-family:var(--f-display);font-size:18px}
+.status a{color:var(--accent);word-break:break-all}
+.loginstate{font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.loginstate .ok{color:var(--ok);font-family:var(--f-mono);font-size:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px, env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 @media (prefers-reduced-motion: reduce){.meter span,.seg::before,.seg button,.row,#zSpin,.card,.card[hidden]{transition:none}}
 </style>
@@ -196,6 +212,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     <div class="cta">
       <button class="btn" id="join" type="button">Put yourself on the map →</button>
       <small id="joinNote">Takes a minute. City only, never your address.</small>
+      <button class="linkbtn" id="loginLink" type="button">Already on the map? Log in</button>
     </div>
   </header>
 
@@ -265,13 +282,49 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
         <label><input type="radio" name="bald" id="f-bald-no" value="no"><span>No</span></label>
       </div>
     </div>
+    <div class="field" id="emailField">
+      <label for="f-email">Email</label>
+      <input type="email" id="f-email" maxlength="120" placeholder="max@example.com" autocomplete="email" inputmode="email">
+      <span class="help">🔒 Never shown on the map or shared with the other Maxes. It's only used to confirm your pin and send you login links.</span>
+    </div>
+    <div class="field" id="loginState" hidden></div>
     <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input type="text" id="f-website" tabindex="-1"></div>
     <label class="consent"><input type="checkbox" id="f-consent"> Show my name, city, skills and bald status on this public map.</label>
     <div class="err" id="err" role="alert" hidden></div>
     <button class="btn" id="submit" type="submit">Add me to the map</button>
-    <span class="help" id="editNote">You can come back on this device to update your pin.</span>
+    <span class="help" id="editNote">Your pin appears once you open the link we email you.</span>
+    <button class="linkbtn" id="logout" type="button" hidden style="align-self:flex-start">Log out on this device</button>
     <button class="remove" id="remove" type="button" hidden>Remove my pin</button>
   </form>
+</aside>
+<aside class="sheet" id="lsheet" hidden role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <div class="sheet-head">
+    <div>
+      <div class="eyebrow" id="lEyebrow">Welcome back</div>
+      <h2 id="lTitle">Log in</h2>
+    </div>
+    <button class="close" id="lClose" type="button" aria-label="Close">×</button>
+  </div>
+  <p class="help" id="lIntro" style="font-size:14px;margin:0 0 16px"></p>
+  <p class="trust" id="lTrust" hidden>🤝 Honor system: we trust you to only claim your own pin. We'd find out anyway, so let's skip the embarrassment 😄</p>
+  <form id="lform" novalidate>
+    <div class="field">
+      <label for="l-email">Email</label>
+      <input type="email" id="l-email" maxlength="120" placeholder="max@example.com" autocomplete="email" inputmode="email">
+      <span class="help">🔒 Never shown on the map or shared with the other Maxes. It's only used to claim your pin and send you login links.</span>
+    </div>
+    <div class="err" id="lErr" role="alert" hidden></div>
+    <button class="btn" id="lSubmit" type="submit">Send me a link</button>
+  </form>
+  <div id="lPick" class="pick" hidden>
+    <p class="help" style="margin:0;font-size:14px"><b style="color:var(--ink);font-size:16px;display:block;margin-bottom:4px">Which one is you?</b>No pin is linked to this email yet. Pick yours and we'll send the link there.</p>
+    <p class="trust" style="margin:0">🤝 Honor system: we trust you to only claim your own pin. We'd find out anyway, so let's skip the embarrassment 😄</p>
+    <input type="text" id="p-filter" placeholder="Search by name or city" autocomplete="off" aria-label="Search pins">
+    <ul class="picklist" id="pList"></ul>
+    <div class="err" id="pErr" role="alert" hidden></div>
+    <p class="help" style="margin:0">Not on the map yet? <button class="linkbtn" id="pJoin" type="button">Join instead</button></p>
+  </div>
+  <div class="status" id="lDone" hidden></div>
 </aside>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -294,7 +347,13 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
     return Array.from(new Uint8Array(buf), b=>b.toString(16).padStart(2,'0')).join('').slice(0,20);
   }
-  const myId = await sha(token);
+  // Which pin this browser may edit. A pin made before email logins has the id of this browser's
+  // token; after an email link we remember the pin's id here.
+  let myId = null;
+  try { myId = localStorage.getItem('mnm-id'); } catch(e){}
+  if (!myId) myId = await sha(token);
+  function setMine(id){ myId = id; try { id ? localStorage.setItem('mnm-id', id) : localStorage.removeItem('mnm-id'); } catch(e){} }
+  let claimsOpen = false;
 
   // ---- Map ----
   const W = 960, H = 620, RAD = Math.PI/180;
@@ -502,6 +561,9 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
   const X_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   // A Max picked from the roster leads the card, so they are not buried in a big cluster.
   let focusId = null;
+  const claimable = d => claimsOpen && !d.hasLogin && d.id !== myId && !maxes.some(m=>m.id===myId && m.hasLogin);
+  // In a city cluster every Max gets their own named button, so it's clear whose pin is claimed.
+  const claimHTML = (d, many) => claimable(d) ? '<button class="claim" type="button" data-claim="'+esc(d.id)+'">'+(many ? 'I\'m '+esc(d.name) : 'This is me')+'</button>' : '';
   function fillCard(c){
     shownKey = c.key;
     const ms = c.members.slice().sort((a,b)=>(b.id===focusId) - (a.id===focusId) || a.n-b.n);
@@ -509,13 +571,13 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     if (ms.length === 1){
       const d = ms[0];
       head = '<div class="num">MAX ' + shortNum(d).toUpperCase() + '</div><h3>' + esc(d.name) + '</h3>';
-      body = '<div class="where">' + esc(d.city) + (d.country? ', ' + esc(d.country):'') + '</div>' + tagsHTML(d) + baldHTML(d);
+      body = '<div class="where">' + esc(d.city) + (d.country? ', ' + esc(d.country):'') + '</div>' + tagsHTML(d) + baldHTML(d) + claimHTML(d);
     } else {
       // Grouped by city, biggest first (the focused Max's city leading): each city heads its group once instead of
       // repeating on every row.
       const cities = d3.groups(ms, m=>m.city).sort((a,b)=>(b[1][0].id===focusId) - (a[1][0].id===focusId) || b[1].length - a[1].length);
       const person = d => '<div class="person"><div class="p-top"><b>' + esc(d.name) + '</b><span class="num">' + shortNum(d) + '</span></div>'
-        + tagsHTML(d) + baldHTML(d) + '</div>';
+        + claimHTML(d, true) + tagsHTML(d) + baldHTML(d) + '</div>';
       head = '<div class="num">' + ms.length + ' MAXES</div><h3>' + esc(cities.slice(0,2).map(g=>g[0]).join(' & ')) + (cities.length>2 ? ' + more' : '') + '</h3>';
       body = '<div class="people">' + cities.map(([city, group]) =>
         (cities.length>1 ? '<div class="city">' + esc(city) + '<span>' + group.length + '</span></div>' : '') + group.map(person).join('')).join('') + '</div>';
@@ -523,6 +585,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     card.innerHTML = '<div class="card-handle"><button class="x" type="button" aria-label="Close">' + X_ICON + '</button></div>'
       + '<div class="card-head">' + head + '</div><div class="card-body">' + body + '</div>';
     card.querySelector('.x').onclick = (e)=>{ e.stopPropagation(); pinned=false; hide(); };
+    card.querySelectorAll('[data-claim]').forEach(b=>b.onclick = (e)=>{ e.stopPropagation(); const d = maxes.find(m=>m.id===b.dataset.claim); if (d) openLogin(d); });
   }
   let hideT = null;
   function hideSoon(){ clearTimeout(hideT); hideT = setTimeout(hide, 250); }
@@ -684,6 +747,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       const r = await fetch('/api/maxes', {cache:'no-store'});
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Could not load the map.');
+      claimsOpen = !!j.claimsOpen;
       const list = patch ? patch(j.maxes||[]) : (j.maxes||[]);
       maxes = list.filter(m=>Number.isFinite(m.lat)&&Number.isFinite(m.lng)).map((m,i)=>({...m, n:i+1}));
       $('loading').hidden = true;
@@ -695,6 +759,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     $('count').textContent = maxes.length;
     const mine = maxes.find(m=>m.id===myId);
     $('join').textContent = mine ? 'Edit your pin →' : 'Put yourself on the map →';
+    $('loginLink').hidden = !!mine;
+    $('joinNote').textContent = mine ? (mine.hasLogin ? 'You can log in with your email on any device.' : 'Add an email so you can edit from any device.') : 'Takes a minute. City only, never your address.';
     drawStats(); drawFilters(); drawList(); render();
     return mine;
   }
@@ -763,7 +829,21 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       if (mine.bald) $('f-bald-'+mine.bald).checked = true;
       $('f-consent').checked = true;
     }
+    $('emailField').hidden = !!mine;
+    $('editNote').hidden = !!mine;
+    const ls = $('loginState'); ls.hidden = !mine; ls.innerHTML = '';
+    if (mine){
+      ls.innerHTML = mine.hasLogin
+        ? '<div class="loginstate"><b>Email login</b><span class="ok">✓ on</span></div><span class="help">Log in with your email to edit from any device.</span>'
+        : '<div class="loginstate"><b>Email login</b><span class="help">not set up</span></div><span class="help">Without an email, only this browser can edit your pin. </span>';
+      if (!mine.hasLogin){
+        const b = document.createElement('button'); b.type='button'; b.className='linkbtn'; b.textContent='Add my email';
+        b.onclick = ()=>{ closeSheet(); openLogin(mine); };
+        ls.lastChild.append(b);
+      }
+    }
     const rm = $('remove'); rm.hidden = !mine; rm.dataset.armed = ''; rm.textContent = 'Remove my pin';
+    const lo = $('logout'); lo.hidden = !mine; lo.dataset.armed = ''; lo.textContent = 'Log out on this device';
     scrim.hidden = false; sheet.hidden = false;
     setTimeout(()=>$('f-name').focus(), 30);
   }
@@ -830,13 +910,25 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
     if (!name) return fail('Add your name.');
     if (!place) return fail('Pick your city from the suggestions so we can place your pin.');
     if (!$('f-consent').checked) return fail('Tick the box to appear on the public map.');
-    const btn = $('submit'); const label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+    const mine = maxes.find(m=>m.id===myId);
+    const email = $('f-email').value.trim();
+    if (!mine && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Add your email. We only use it to send you a link.');
+    const btn = $('submit'); const label = btn.textContent; btn.disabled = true; btn.textContent = mine ? 'Saving…' : 'Sending…';
+    const fields = {
+      token, name, city: place.city, country: place.country, lat: place.lat, lng: place.lng,
+      skills: $('f-skills').value.split(',').map(s=>s.trim()).filter(Boolean),
+      bald: baldEl ? baldEl.value : '', consent: true, website: $('f-website').value
+    };
     try {
-      const r = await fetch('/api/maxes', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-        token, name, city: place.city, country: place.country, lat: place.lat, lng: place.lng,
-        skills: $('f-skills').value.split(',').map(s=>s.trim()).filter(Boolean),
-        bald: baldEl ? baldEl.value : '', consent: true, website: $('f-website').value
-      })});
+      if (!mine){
+        const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'signup', email, ...fields })});
+        const j = await r.json().catch(()=>({}));
+        if (!r.ok) throw new Error(j.error || 'Could not send the email. Try again.');
+        closeSheet();
+        showSent(email, j.devLink, 'Open it to put your pin on the map.');
+        return;
+      }
+      const r = await fetch('/api/maxes', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(fields)});
       const j = await r.json().catch(()=>({}));
       if (!r.ok) throw new Error(j.error || 'Could not save. Try again.');
       closeSheet();
@@ -859,15 +951,180 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
       if (!r.ok) throw new Error(j.error || 'Could not remove your pin. Try again.');
       ['f-name','f-city','f-skills'].forEach(id=>$(id).value=''); place = null; showPicked();
       document.querySelectorAll('input[name=bald]').forEach(i=>i.checked=false); $('f-consent').checked = false;
-      $('sheetEyebrow').textContent = 'New Max'; $('sheetTitle').textContent = 'Join the map'; $('submit').textContent = 'Add me to the map';
+      $('sheetEyebrow').textContent = 'New Max'; $('sheetTitle').textContent = 'Join the map'; $('submit').textContent = 'Add me to the map'; $('f-email').value = '';
       closeSheet(); hide();
-      await load(list => list.filter(m=>m.id!==myId));
+      const gone = myId;
+      setMine(null); myId = await sha(token);
+      await load(list => list.filter(m=>m.id!==gone));
       toast('Your pin is removed');
     } catch(err){ fail(err.message); rm.dataset.armed=''; rm.textContent = 'Remove my pin'; }
     finally { rm.disabled = false; }
   });
 
-  await load();
+  // Log out: this browser forgets its key (and the server stops accepting it). Pin and email stay.
+  $('logout').addEventListener('click', async ()=>{
+    const lo = $('logout');
+    const mine = maxes.find(m=>m.id===myId);
+    if (mine && !mine.hasLogin && !lo.dataset.armed){
+      lo.dataset.armed = '1'; lo.textContent = 'No email linked yet: you\'d have to claim your pin again. Tap again to log out';
+      return;
+    }
+    lo.disabled = true; lo.textContent = 'Logging out…';
+    try { await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'logout', token })}); } catch(e){}
+    token = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')) + '-' + Date.now().toString(36);
+    try { localStorage.setItem('mnm-token', token); } catch(e){}
+    setMine(null); myId = await sha(token);
+    ['f-name','f-city','f-skills','f-email'].forEach(id=>$(id).value=''); place = null; showPicked();
+    document.querySelectorAll('input[name=bald]').forEach(i=>i.checked=false); $('f-consent').checked = false;
+    $('l-email').value = '';
+    lo.disabled = false;
+    closeSheet(); hide();
+    await load();
+    toast('Logged out on this device');
+  });
+
+  // ---- Log in / "This is me" ----
+  const lsheet = $('lsheet');
+  let claimFor = null;
+  function openLogin(d){
+    claimFor = d || null;
+    const own = d && d.id===myId;
+    $('lErr').hidden = true; $('lDone').hidden = true; $('lPick').hidden = true; $('lform').hidden = false; $('lSubmit').hidden = false;
+    $('lSubmit').textContent = 'Send me a link'; $('lSubmit').disabled = false; checkSeq++;
+    if (!d) checkEmail(0, true);
+    $('lTrust').hidden = !(d && !own);
+    $('lEyebrow').textContent = d ? 'Max #' + String(d.n).padStart(2,'0') : 'Welcome back';
+    $('lTitle').textContent = own ? 'Add your email' : d ? 'Is this you, ' + d.name + '?' : 'Log in';
+    $('lIntro').textContent = own
+      ? 'We\'ll email you a link. Open it and your pin is linked to your email, so you can log in from any device.'
+      : d ? 'Enter your email and we\'ll send you a link. Open it and this pin is yours: you can edit it from any device by logging in with that email.'
+          : 'Enter your email and we\'ll send you a login link. First time here? You\'ll pick your pin next.';
+    sheet.hidden = true; scrim.hidden = false; lsheet.hidden = false;
+    setTimeout(()=>$('l-email').focus(), 30);
+  }
+  function closeLogin(){ lsheet.hidden = true; scrim.hidden = true; }
+  function showSent(email, devLink, what){
+    $('lEyebrow').textContent = 'Almost there'; $('lTitle').textContent = 'Check your email';
+    $('lform').hidden = true; $('lPick').hidden = true; $('lTrust').hidden = true; $('lIntro').textContent = '';
+    const box = $('lDone'); box.hidden = false;
+    box.innerHTML = '<b>Link sent to ' + esc(email) + '</b><span>' + esc(what) + ' It works for one hour, on any device. Nothing there? Check your spam folder.</span>'
+      + (devLink ? '<span class="hint">Demo mode, no email sent: <a href="' + esc(devLink) + '">open the link</a></span>' : '');
+    scrim.hidden = false; lsheet.hidden = false;
+  }
+  // "Log in" with an email that has no pin yet: pick your (unclaimed) pin from a list.
+  let pickEmail = '';
+  // Shown right under the email field, as soon as we know the email has no pin yet.
+  function showPick(email){
+    pickEmail = email;
+    $('lErr').hidden = true; $('pErr').hidden = true; $('lSubmit').hidden = true;
+    const pick = $('lPick');
+    if (pick.hidden){ $('p-filter').value = ''; pick.hidden = false; }
+    renderPick();
+  }
+  function hidePick(){ $('lPick').hidden = true; $('lSubmit').hidden = false; }
+  let checkSeq = 0, checkTimer = null, checked = null;
+  // Log in: before anything can be sent, check whether the email already has a pin.
+  // Linked: "Send me a login link". Not linked: pick your pin from the list (no send button).
+  // Runs when the panel opens (the field may already be filled), on typing and on autofill.
+  const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  function setSend(text, enabled){ const b = $('lSubmit'); b.hidden = false; b.textContent = text; b.disabled = !enabled; }
+  function checkEmail(delay, force){
+    if (claimFor) return;
+    const email = $('l-email').value.trim();
+    if (!force && email === checked) return;  // e.g. the field lost focus without changing
+    checked = email;
+    clearTimeout(checkTimer);
+    const seq = ++checkSeq;
+    $('lErr').hidden = true;
+    if (!emailOk(email)){ hidePick(); setSend('Send me a link', false); return; }
+    hidePick(); setSend('Checking…', false);
+    checkTimer = setTimeout(async ()=>{
+      try {
+        const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'check', email })});
+        const j = await r.json().catch(()=>({}));
+        if (seq !== checkSeq) return;
+        if (!r.ok) throw new Error();
+        if (j.linked) return setSend('Send me a login link', true);
+        if (j.claimsOpen && maxes.some(m=>!m.hasLogin && m.id!==myId)) return showPick(email);
+        setSend('Send me a link', false);
+        $('lErr').textContent = 'No pin is linked to that email. Check for typos, or join the map.'; $('lErr').hidden = false;
+      } catch(e){ if (seq === checkSeq) setSend('Send me a link', true); }  // check failed: let them try sending
+    }, delay);
+  }
+  $('l-email').addEventListener('input', ()=>checkEmail(450));
+  $('l-email').addEventListener('change', ()=>checkEmail(0));
+  function renderPick(){
+    const q = $('p-filter').value.trim().toLowerCase();
+    const list = maxes.filter(m=>!m.hasLogin && m.id!==myId)
+      .filter(m=>!q || (m.name+' '+m.city+' '+(m.country||'')).toLowerCase().includes(q))
+      .sort((a,b)=>a.name.localeCompare(b.name));
+    $('pList').innerHTML = list.length
+      ? list.map(m=>'<li><button type="button" data-id="'+esc(m.id)+'"><b>'+esc(m.name)+'</b><span>'+esc(m.city)+'</span></button></li>').join('')
+      : '<li class="help">No unclaimed pin matches. Try another search, or join instead.</li>';
+  }
+  $('p-filter').addEventListener('input', renderPick);
+  $('pList').addEventListener('click', async (e)=>{
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const d = maxes.find(m=>m.id===b.dataset.id); if (!d) return;
+    const typed = $('l-email').value.trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)) pickEmail = typed;
+    $('pErr').hidden = true; b.disabled = true;
+    try {
+      const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'send', email: pickEmail, id: d.id, token })});
+      const j = await r.json().catch(()=>({}));
+      if (!r.ok) throw new Error(j.error || 'Could not send the email. Try again.');
+      showSent(pickEmail, j.devLink, 'Open it to confirm that ' + d.name + ' is you.');
+    } catch(err){ $('pErr').textContent = err.message; $('pErr').hidden = false; b.disabled = false; }
+  });
+  $('pJoin').onclick = ()=>{ const em = pickEmail; closeLogin(); openSheet(); $('f-email').value = em; };
+
+  $('loginLink').onclick = ()=>openLogin(null);
+  $('lClose').onclick = closeLogin;
+  scrim.addEventListener('click', ()=>{ if (!lsheet.hidden) closeLogin(); });
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !lsheet.hidden) closeLogin(); });
+  $('lform').addEventListener('submit', async (e)=>{
+    e.preventDefault(); $('lErr').hidden = true;
+    const email = $('l-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('lErr').textContent = 'That doesn\'t look like an email address.'; $('lErr').hidden = false; return; }
+    const btn = $('lSubmit'); btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'send', email, id: claimFor ? claimFor.id : undefined, token })});
+      const j = await r.json().catch(()=>({}));
+      if (!claimFor && j.code==='no_pin' && j.claimsOpen && maxes.some(m=>!m.hasLogin)) return showPick(email);
+      if (!r.ok) throw new Error(j.error || 'Could not send the email. Try again.');
+      showSent(email, j.devLink, claimFor ? 'Open it to confirm the pin is yours.' : 'Open it to log in.');
+    } catch(err){ $('lErr').textContent = err.message; $('lErr').hidden = false; }
+    finally { btn.disabled = false; btn.textContent = 'Send me a link'; }
+  });
+
+  // Someone opened a link from their email: #login=...
+  async function openLink(){
+    const m = location.hash.match(/^#login=([\w.-]+)$/);
+    if (!m) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    lsheet.hidden = true; sheet.hidden = true; scrim.hidden = true;
+    try {
+      const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'verify', link: m[1], token })});
+      const j = await r.json().catch(()=>({}));
+      if (!r.ok) throw new Error(j.error || 'That link didn\'t work. Request a new one.');
+      setMine(j.max.id);
+      const removed = j.removed || [];
+      await load(list => {
+        list = list.filter(x=>!removed.includes(x.id));
+        return list.some(x=>x.id===j.max.id) ? list.map(x=>x.id===j.max.id ? j.max : x) : [...list, j.max];
+      });
+      const me = maxes.find(x=>x.id===myId);
+      toast(j.created ? 'You\'re Max #' + (me ? me.n : '') + ' on the map' : 'Logged in. This pin is yours now.');
+      if (me){ stage.scrollIntoView({behavior: reduceMotion?'auto':'smooth', block:'center'}); flyTo(me); }
+    } catch(err){
+      await load();
+      toast(err.message);
+    }
+    return true;
+  }
+
+  if (!(await openLink())) await load();
+  window.addEventListener('hashchange', openLink);
   window.addEventListener('resize', render);
 })();
 </script>

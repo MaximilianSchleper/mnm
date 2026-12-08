@@ -2,7 +2,7 @@
 // local development and PR preview deployments.
 //
 // It starts with a handful of made-up Maxes and keeps changes in memory only,
-// so you can sign up, edit and delete freely. Nothing here ever touches the
+// so you can sign up, claim, log in, edit and delete freely. Nothing here ever touches the
 // real sign-ups, and everything resets when the server restarts.
 //
 // Files in /api that start with "_" are not deployed as their own endpoint.
@@ -19,6 +19,11 @@ const seed = [
   { id: 'demo0000000000000007', name: 'Max Fixture',     city: 'Singapore', country: 'Singapore',      skills: ['Hardware', 'Chess'],        bald: 'no',  lat: 1.3521,  lng: 103.8198 },
   { id: 'demo0000000000000008', name: 'Max Stub',        city: 'Cape Town', country: 'South Africa',   skills: ['Medicine'],                 bald: 'yes', lat: -33.9249, lng: 18.4241 },
 ].map((m) => ({ ...m, createdAt: now, updatedAt: now }));
+
+// Two demo pins are already claimed, so you can try "Log in" with these emails.
+// The rest have no email, so "This is me" shows on them.
+seed[0].email = 'max.demo@example.com';
+seed[1].email = 'max.example@example.com';
 
 const store = new Map(seed.map((m) => [m.id, m]));
 
