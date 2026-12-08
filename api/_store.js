@@ -28,7 +28,8 @@ export const ACCESS = process.env.BLOB_ACCESS === 'public' ? 'public' : 'private
 export const DEMO = !process.env.BLOB_READ_WRITE_TOKEN;
 const PREFIX = 'maxes/';
 const INDEX = 'index.json';
-const MAX_KEYS = 8;
+// Devices a pin can be logged in on at once; each opened login link uses one, the oldest drops out.
+const MAX_KEYS = 20;
 
 export const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const sortMaxes = (arr) => arr.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
