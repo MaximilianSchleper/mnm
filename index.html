@@ -185,6 +185,7 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
 .claim{appearance:none;margin-top:10px;align-self:flex-start;border:1px solid var(--accent);background:transparent;color:var(--accent);font:600 13px/1 var(--f-body);padding:8px 12px;border-radius:999px;cursor:pointer}
 .claim:hover{background:var(--accent);color:var(--accent-ink)}
 .trust{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--chip);font-size:14px;line-height:1.45}
+#linkField.nudge input{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
 .pick{display:flex;flex-direction:column;gap:14px}.pick[hidden]{display:none}
 .picklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:min(52vh,460px);overflow:auto}
 .picklist button{width:100%;text-align:left;appearance:none;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
@@ -282,7 +283,8 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
       <input type="text" id="f-skills" maxlength="200" placeholder="e.g. Python, sales, sourdough">
       <span class="help">Up to 6, separated by commas.</span>
     </div>
-    <div class="field">
+    <div class="field" id="linkField">
+      <p class="trust" id="linkNudge" hidden style="margin:0 0 4px">🔗 Want the other Maxes to find you? Add a link: website, LinkedIn, Insta, whatever you like.</p>
       <label for="f-link">Link <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
       <input type="url" id="f-link" maxlength="200" placeholder="e.g. linkedin.com/in/you or your website" inputmode="url" autocomplete="url">
       <span class="help">Website, LinkedIn, Instagram, anything you want the other Maxes to find. Shown on your pin.</span>
@@ -873,7 +875,7 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
     scrim.hidden = false; sheet.hidden = false;
     setTimeout(()=>$('f-name').focus(), 30);
   }
-  function closeSheet(){ sheet.hidden = true; scrim.hidden = true; $('join').focus(); }
+  function closeSheet(){ sheet.hidden = true; scrim.hidden = true; clearNudge(); $('join').focus(); }
   $('join').onclick = openSheet; $('close').onclick = closeSheet; scrim.onclick = closeSheet;
   document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !sheet.hidden) closeSheet(); });
 
@@ -1127,6 +1129,24 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
     finally { btn.disabled = false; btn.textContent = 'Send me a link'; }
   });
 
+  // Right after logging in or claiming, pins without a link open "Edit your pin" at the link field.
+  // Once per pin and browser, so it doesn't nag on every login.
+  function nudgeLink(me){
+    const k = 'mnm-link-nudged-' + me.id;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e){}
+    setTimeout(()=>{
+      if (!sheet.hidden || !lsheet.hidden) return;
+      openSheet();
+      $('linkNudge').hidden = false; $('linkField').classList.add('nudge');
+      $('linkField').scrollIntoView({block:'center', behavior: reduceMotion?'auto':'smooth'});
+      // After openSheet's own focus on the name field; skipped on phones so no keyboard pops up.
+      const phone = touchMode || matchMedia('(pointer: coarse)').matches;
+      setTimeout(()=>{ if (phone) document.activeElement && document.activeElement.blur(); else $('f-link').focus({preventScroll:true}); }, 60);
+    }, 1400);
+  }
+  function clearNudge(){ $('linkNudge').hidden = true; $('linkField').classList.remove('nudge'); }
+  $('f-link').addEventListener('input', clearNudge);
+
   // Someone opened a link from their email: #login=...
   async function openLink(){
     const m = location.hash.match(/^#login=([\w.-]+)$/);
@@ -1146,6 +1166,7 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
       const me = maxes.find(x=>x.id===myId);
       toast(j.created ? 'You\'re Max #' + (me ? me.n : '') + ' on the map' : 'Logged in. This pin is yours now.');
       if (me){ stage.scrollIntoView({behavior: reduceMotion?'auto':'smooth', block:'center'}); flyTo(me); }
+      if (me && !me.link) nudgeLink(me);
     } catch(err){
       await load();
       toast(err.message);
