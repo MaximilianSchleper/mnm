@@ -6,6 +6,7 @@
 //       email yet (or add an email to your own pin).
 //   { action: 'send', email }       log in to the pin already linked to that email.
 //   { action: 'check', email }      is this email linked to a pin yet? (no email is sent)
+//   { action: 'logout', token }     this browser stops being able to edit its pin
 //   { action: 'verify', link, token }   the page calls this when someone opens a
 //       link. Creates or claims the pin, and lets this browser's token edit it.
 //
@@ -22,7 +23,7 @@
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
-  DEMO, ACCESS, CLAIMS_OPEN, cleanToken, owns, addKey, normEmail, validEmail,
+  DEMO, ACCESS, CLAIMS_OPEN, cleanToken, owns, addKey, withoutToken, normEmail, validEmail,
   publicMax, readPin, placePin, readAll, commit, readBody, json, serverError,
 } from './_store.js';
 
@@ -149,6 +150,15 @@ export default async function handler(req, res) {
       if (!CLAIMS_OPEN && !owns(max, cleanToken(b.token))) return json(res, 403, { error: 'Claiming pins is closed. Ask Max (the original one) for help.' });
       if (linked) return json(res, 409, { error: `That email is already linked to ${linked.name}'s pin.` });
       return deliver(req, res, email, max.name, { i: max.id, e: email }, 'claim');
+    }
+
+    if (b.action === 'logout') {
+      const token = cleanToken(b.token);
+      if (!token) return json(res, 200, { ok: true });
+      const all = await readAll();
+      const mine = all.filter((m) => owns(m, token));
+      if (mine.length) await commit(all, { save: mine.map((m) => withoutToken(m, token)) });
+      return json(res, 200, { ok: true });
     }
 
     if (b.action === 'verify') {

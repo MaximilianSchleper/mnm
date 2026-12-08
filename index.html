@@ -265,6 +265,7 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
     <div class="err" id="err" role="alert" hidden></div>
     <button class="btn" id="submit" type="submit">Add me to the map</button>
     <span class="help" id="editNote">Your pin appears once you open the link we email you.</span>
+    <button class="linkbtn" id="logout" type="button" hidden style="align-self:flex-start">Log out on this device</button>
     <button class="remove" id="remove" type="button" hidden>Remove my pin</button>
   </form>
 </aside>
@@ -761,6 +762,7 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
       }
     }
     const rm = $('remove'); rm.hidden = !mine; rm.dataset.armed = ''; rm.textContent = 'Remove my pin';
+    const lo = $('logout'); lo.hidden = !mine; lo.dataset.armed = ''; lo.textContent = 'Log out on this device';
     scrim.hidden = false; sheet.hidden = false;
     setTimeout(()=>$('f-name').focus(), 30);
   }
@@ -876,6 +878,28 @@ input[type=text]:focus,input[type=email]:focus{border-color:var(--accent);outlin
       toast('Your pin is removed');
     } catch(err){ fail(err.message); rm.dataset.armed=''; rm.textContent = 'Remove my pin'; }
     finally { rm.disabled = false; }
+  });
+
+  // Log out: this browser forgets its key (and the server stops accepting it). Pin and email stay.
+  $('logout').addEventListener('click', async ()=>{
+    const lo = $('logout');
+    const mine = maxes.find(m=>m.id===myId);
+    if (mine && !mine.hasLogin && !lo.dataset.armed){
+      lo.dataset.armed = '1'; lo.textContent = 'No email linked yet: you\'d have to claim your pin again. Tap again to log out';
+      return;
+    }
+    lo.disabled = true; lo.textContent = 'Logging out…';
+    try { await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'logout', token })}); } catch(e){}
+    token = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')) + '-' + Date.now().toString(36);
+    try { localStorage.setItem('mnm-token', token); } catch(e){}
+    setMine(null); myId = await sha(token);
+    ['f-name','f-city','f-skills','f-email'].forEach(id=>$(id).value=''); place = null; showPicked();
+    document.querySelectorAll('input[name=bald]').forEach(i=>i.checked=false); $('f-consent').checked = false;
+    $('l-email').value = '';
+    lo.disabled = false;
+    closeSheet(); hide();
+    await load();
+    toast('Logged out on this device');
   });
 
   // ---- Log in / "This is me" ----
