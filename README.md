@@ -3,6 +3,7 @@
 Every Max, one map. A spinning globe of all the Maxes in our WhatsApp group: where they are, what they're good at, and (crucially) whether they're bald.
 
 **Live:** https://www.max-network-map.com
+**Staging (demo data, newest features):** https://max-network-map-staging.vercel.app
 
 ## How it works
 
@@ -39,7 +40,7 @@ This is a page for a private group, so it is kept out of search engines on purpo
 
 Emails are private: they're stored next to the pins in a private Blob store, never sent to the page (it only learns whether a pin has an email), and only used to send login links. Email login refuses to run on a public Blob store.
 
-The real sign-ups are never in this repo and never reach preview deployments. They live only in the production storage. If you find a way to break that, tell Max (the original one) before opening a public issue.
+The real sign-ups are never in this repo and never reach preview deployments or staging. They live only in the production storage. If you find a way to break that, tell Max (the original one) before opening a public issue.
 
 ## License
 
