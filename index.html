@@ -134,6 +134,7 @@ section.roster{display:flex;flex-direction:column;gap:14px}
 .roster-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px}
 h2{font-family:var(--f-display);font-weight:800;font-size:28px;margin:0}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
+.roster input[type=search]{max-width:420px}
 .chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 13px/1 var(--f-body);padding:8px 12px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .chip .n{font-family:var(--f-mono);opacity:.7;margin-left:4px}
@@ -161,8 +162,8 @@ form{display:flex;flex-direction:column;gap:18px}
 .field{display:flex;flex-direction:column;gap:6px;position:relative}
 label,.legend{font-weight:600;font-size:14px}
 .help{color:var(--muted);font-size:12px}
-input[type=text],input[type=email],input[type=url]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
-input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
+input[type=text],input[type=email],input[type=url],input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
+input[type=text]:focus,input[type=email]:focus,input[type=url]:focus,input[type=search]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
 .suggest{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;z-index:2;box-shadow:0 10px 24px rgba(10,16,40,.15);list-style:none;padding:0;margin-block:4px 0}
 .suggest li{padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
 .suggest li[aria-selected="true"],.suggest li:hover{background:var(--chip)}
@@ -250,6 +251,7 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
       <h2>Who's who</h2>
       <span class="hint" id="shown"></span>
     </div>
+    <input type="search" id="q" placeholder="Search by name, place or skill" autocomplete="off" aria-label="Search Maxes" enterkeyhint="search">
     <div class="filters" id="baldFilters"></div>
     <div class="filters" id="filters"></div>
     <div class="list" id="list"></div>
@@ -516,8 +518,11 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
     if (mode !== 'globe') return true;
     return d3.geoDistance([d.lng, d.lat], [-rotation[0], -rotation[1]]) < Math.PI/2 - 0.02;
   }
-  let skillActive = null, baldActive = null;
-  const match = m => (!skillActive || (m.skills||[]).includes(skillActive)) && (!baldActive || m.bald===baldActive);
+  let skillActive = null, baldActive = null, query = '';
+  // Search ignores case and accents, so "zurich" finds Zürich.
+  const fold = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const hit = m => !query || fold([m.name, m.city, m.country, ...(m.skills||[])].join(' ')).includes(query);
+  const match = m => (!skillActive || (m.skills||[]).includes(skillActive)) && (!baldActive || m.bald===baldActive) && hit(m);
   // Pins are drawn in map units, so on a phone-sized map they would shrink to specks; there they are doubled.
   const pinScale = () => canvas.clientWidth < 600 ? 2 : 1;
   // Group pins that land within a few pixels of each other into one marker.
@@ -823,6 +828,11 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
     render();
     $('shown').textContent = maxes.length ? rows.length + ' of ' + maxes.length : '';
     if (!maxes.length){ list.innerHTML = '<div class="empty">No Maxes on the map yet. Hit “Put yourself on the map” to be pin number one.</div>'; return; }
+    if (!rows.length){
+      const q = $('q').value.trim();
+      list.innerHTML = '<div class="empty">' + (q ? 'No Max matches “'+esc(q)+'”' + (skillActive||baldActive ? ' with these filters' : '') + '.' : 'No Max matches these filters.') + '</div>';
+      return;
+    }
     rows.forEach(m=>{
       // A box, not a <button>, so the Max's link inside can be its own tap target.
       const b = document.createElement('div'); b.className='row'; b.tabIndex = 0; b.setAttribute('role','button');
@@ -836,6 +846,8 @@ input[type=text]:focus,input[type=email]:focus,input[type=url]:focus{border-colo
       list.append(b);
     });
   }
+
+  $('q').addEventListener('input', ()=>{ query = fold($('q').value.trim()); drawList(); });
 
   // ---- Sign-up sheet ----
   const sheet = $('sheet'), scrim = $('scrim');
